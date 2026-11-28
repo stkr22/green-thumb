@@ -28,6 +28,7 @@ from greenthumb.schemas.reminder import (
 )
 from greenthumb.schemas.season import SeasonInfo, SeasonPreset
 from greenthumb.schemas.species import (
+    DefaultsApplied,
     SeasonPlanApplied,
     SpeciesCreate,
     SpeciesListItem,
@@ -42,6 +43,7 @@ __all__ = [
     "CareLogRead",
     "CoverPhotoUpdate",
     "DashboardSummary",
+    "DefaultsApplied",
     "LocationCreate",
     "LocationRead",
     "LocationUpdate",

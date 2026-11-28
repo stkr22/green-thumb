@@ -6,6 +6,7 @@ from datetime import datetime
 from pydantic import field_validator
 from sqlmodel import Field, SQLModel
 
+from greenthumb.schemas.reminder import ReminderRead
 from greenthumb.services.seasons import validate_season_plan
 
 # Same bounds as ReminderCreate, since these entries become reminders.
@@ -151,3 +152,10 @@ class SeasonPlanApplied(SQLModel):
     """How many existing reminders a season plan roll-out touched."""
 
     reminders_updated: int
+
+
+class DefaultsApplied(SQLModel):
+    """Outcome of applying a species' default care plan to one plant."""
+
+    created: list[ReminderRead]
+    schedules_updated: int

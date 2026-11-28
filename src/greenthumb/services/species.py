@@ -41,7 +41,8 @@ async def materialize_default_reminders(
     Copies rather than links: real cadence varies per plant (pot size, window,
     season), so each plant gets its own tunable rows. Event types that already
     have a reminder are skipped to keep the operation idempotent and to never
-    clobber per-plant tuning. The caller commits.
+    clobber per-plant tuning (see sync_plant_schedules for the schedule part).
+    The caller commits.
     """
     existing = {
         reminder.event_type
@@ -61,6 +62,28 @@ async def materialize_default_reminders(
         session.add(reminder)
         created.append(reminder)
     return created
+
+
+async def sync_plant_schedules(session: AsyncSession, plant: Plant, species: Species) -> int:
+    """Re-copy the species' season pace and windows onto one plant's existing reminders.
+
+    Without this, "apply default care plan" was a no-op after editing a species
+    (e.g. pausing watering for the current season): the reminders already
+    existed, so nothing was created and the plant kept the stale copy. Only
+    rows whose schedule actually differs are touched, so the return value is
+    what the user needs to hear about. Intervals stay per-plant. The caller commits.
+    """
+    reminders = (await session.exec(select(Reminder).where(Reminder.plant_id == plant.id))).all()
+    changed = 0
+    for reminder in reminders:
+        fields = _schedule_fields(species, reminder.event_type)
+        if all(getattr(reminder, field) == value for field, value in fields.items()):
+            continue
+        for field, value in fields.items():
+            setattr(reminder, field, value)
+        session.add(reminder)
+        changed += 1
+    return changed
 
 
 async def apply_season_plan_to_plants(session: AsyncSession, species: Species) -> int:
