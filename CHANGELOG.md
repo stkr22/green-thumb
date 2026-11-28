@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.0.1](https://github.com/stkr22/green-thumb/compare/v1.0.0...v1.0.1) (2026-11-28)
+
+
+### Bug Fixes
+
+* **plants:** sync season pace onto existing reminders when applying the default care plan ([70ba1aa](https://github.com/stkr22/green-thumb/commit/70ba1aafd8e2b4614a20192925aa0a165a69ecce))
+* **plants:** sync season pace onto existing reminders when applying the default care plan ([7062693](https://github.com/stkr22/green-thumb/commit/7062693418601e24ac5e604c6cc2ffb8535bbad1))
+
 ## [1.0.0](https://github.com/stkr22/green-thumb/compare/v0.10.0...v1.0.0) (2026-11-12)
 
 
