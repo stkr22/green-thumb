@@ -11,6 +11,7 @@ from greenthumb.models import Location, Plant, PlantPhoto, Species
 from greenthumb.models.base import utcnow
 from greenthumb.schemas import (
     CoverPhotoUpdate,
+    DefaultsApplied,
     PlantCreate,
     PlantDetail,
     PlantListItem,
@@ -20,7 +21,7 @@ from greenthumb.schemas import (
     SpeciesRead,
 )
 from greenthumb.services import care, reminder_evaluator
-from greenthumb.services.species import materialize_default_reminders
+from greenthumb.services.species import materialize_default_reminders, sync_plant_schedules
 
 router = APIRouter(prefix="/plants", tags=["plants"])
 
@@ -144,22 +145,26 @@ async def delete_plant(plant_id: uuid.UUID, session: SessionDep, _user: CurrentU
     await session.commit()
 
 
-@router.post("/{plant_id}/apply-species-defaults", response_model=list[ReminderRead])
-async def apply_species_defaults(plant_id: uuid.UUID, session: SessionDep, user: CurrentUser) -> list[ReminderRead]:
+@router.post("/{plant_id}/apply-species-defaults", response_model=DefaultsApplied)
+async def apply_species_defaults(plant_id: uuid.UUID, session: SessionDep, user: CurrentUser) -> DefaultsApplied:
     """Materialize the linked species' default intervals as reminders.
 
-    Existing reminders for the same event types are left untouched, so this is
-    safe to call repeatedly (e.g. after linking a species to an older plant).
+    Existing reminders keep their intervals but pick up the species' current
+    season pace and windows, so this is safe to call repeatedly (e.g. after
+    linking a species to an older plant or editing the species plan).
     """
     plant = await get_plant_or_404(session, plant_id)
     species = await session.get(Species, plant.species_id) if plant.species_id else None
     if species is None:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Plant has no species")
+    updated = await sync_plant_schedules(session, plant, species)
     created = await materialize_default_reminders(session, plant, species, user.id)
     await session.commit()
     for reminder in created:
         await session.refresh(reminder)
-    return [ReminderRead(**reminder.model_dump()) for reminder in created]
+    return DefaultsApplied(
+        created=[ReminderRead(**reminder.model_dump()) for reminder in created], schedules_updated=updated
+    )
 
 
 @router.post("/{plant_id}/cover", response_model=PlantRead)

@@ -2,7 +2,7 @@ import { useMutation, useQueryClient, useSuspenseQuery } from '@tanstack/react-q
 
 import { api, jsonBody } from '../client';
 import { dashboardKeys, plantKeys, plantQueries, type PlantFilters } from '../queries';
-import type { PlantCreate, PlantRead, PlantUpdate, ReminderRead } from '../types';
+import type { DefaultsApplied, PlantCreate, PlantRead, PlantUpdate } from '../types';
 
 export type { PlantFilters };
 
@@ -60,7 +60,7 @@ export function useDeletePlant() {
 export function useApplySpeciesDefaults(plantId: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: () => api<ReminderRead[]>(`/api/v1/plants/${plantId}/apply-species-defaults`, { method: 'POST' }),
+    mutationFn: () => api<DefaultsApplied>(`/api/v1/plants/${plantId}/apply-species-defaults`, { method: 'POST' }),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: plantKeys.reminders(plantId) });
       void queryClient.invalidateQueries({ queryKey: plantKeys.lists() });

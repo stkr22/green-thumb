@@ -29,5 +29,6 @@ export type ReminderStatus = components['schemas']['ReminderStatus'];
 export type DashboardSummary = components['schemas']['DashboardSummary'];
 export type SeasonInfo = components['schemas']['SeasonInfo'];
 export type SeasonPlanApplied = components['schemas']['SeasonPlanApplied'];
+export type DefaultsApplied = components['schemas']['DefaultsApplied'];
 export type PushPublicKey = components['schemas']['PushPublicKey'];
 export type PushSubscriptionRead = components['schemas']['PushSubscriptionRead'];

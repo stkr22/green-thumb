@@ -39,12 +39,13 @@ export function CareGuide({ plant }: { plant: PlantDetail }) {
             disabled={applyDefaults.isPending}
             onClick={() =>
               applyDefaults.mutate(undefined, {
-                onSuccess: (created) =>
-                  notify(
-                    created.length > 0
-                      ? `${created.length} reminder${created.length === 1 ? '' : 's'} added`
-                      : 'All default reminders already exist',
-                  ),
+                onSuccess: ({ created, schedules_updated }) => {
+                  const parts = [];
+                  if (created.length > 0) parts.push(`${created.length} reminder${created.length === 1 ? '' : 's'} added`);
+                  if (schedules_updated > 0)
+                    parts.push(`${schedules_updated} schedule${schedules_updated === 1 ? '' : 's'} updated`);
+                  notify(parts.length > 0 ? parts.join(', ') : 'Care plan is already up to date');
+                },
               })
             }
           >

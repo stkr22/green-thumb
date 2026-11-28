@@ -344,8 +344,9 @@ export interface paths {
          * Apply Species Defaults
          * @description Materialize the linked species' default intervals as reminders.
          *
-         *     Existing reminders for the same event types are left untouched, so this is
-         *     safe to call repeatedly (e.g. after linking a species to an older plant).
+         *     Existing reminders keep their intervals but pick up the species' current
+         *     season pace and windows, so this is safe to call repeatedly (e.g. after
+         *     linking a species to an older plant or editing the species plan).
          */
         post: operations["apply_species_defaults_api_v1_plants__plant_id__apply_species_defaults_post"];
         delete?: never;
@@ -760,6 +761,16 @@ export interface components {
             seasonal_adjusted: number;
             /** Seasonal Paused */
             seasonal_paused: number;
+        };
+        /**
+         * DefaultsApplied
+         * @description Outcome of applying a species' default care plan to one plant.
+         */
+        DefaultsApplied: {
+            /** Created */
+            created: components["schemas"]["ReminderRead"][];
+            /** Schedules Updated */
+            schedules_updated: number;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -2279,7 +2290,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ReminderRead"][];
+                    "application/json": components["schemas"]["DefaultsApplied"];
                 };
             };
             /** @description Validation Error */

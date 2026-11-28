@@ -115,13 +115,34 @@ async def test_apply_species_defaults_skips_existing(client: httpx.AsyncClient):
 
     applied = await client.post(f"/api/v1/plants/{plant['id']}/apply-species-defaults")
     assert applied.status_code == 200
-    assert [(r["event_type"], r["interval_days"]) for r in applied.json()] == [("fertilising", 30)]
+    assert [(r["event_type"], r["interval_days"]) for r in applied.json()["created"]] == [("fertilising", 30)]
 
     # Idempotent: a second call creates nothing.
-    assert (await client.post(f"/api/v1/plants/{plant['id']}/apply-species-defaults")).json() == []
+    again = (await client.post(f"/api/v1/plants/{plant['id']}/apply-species-defaults")).json()
+    assert again["created"] == []
+    assert again["schedules_updated"] == 0
 
     reminders = (await client.get(f"/api/v1/plants/{plant['id']}/reminders")).json()
     assert {(r["event_type"], r["interval_days"]) for r in reminders} == {("watering", 3), ("fertilising", 30)}
+
+
+async def test_apply_species_defaults_syncs_changed_season_plan(client: httpx.AsyncClient):
+    species = (await client.post("/api/v1/species", json=MONSTERA)).json()
+    plant = (await client.post("/api/v1/plants", json={"name": "M", "species_id": species["id"]})).json()
+
+    # Pause watering in every season on the species after the plant copied it.
+    plan = {"watering": dict.fromkeys(("spring", "summer", "autumn", "winter"))}
+    patched = await client.patch(f"/api/v1/species/{species['id']}", json={"season_plan": plan})
+    assert patched.status_code == 200
+
+    applied = (await client.post(f"/api/v1/plants/{plant['id']}/apply-species-defaults")).json()
+    assert applied["created"] == []
+    assert applied["schedules_updated"] == 1
+
+    reminders = (await client.get(f"/api/v1/plants/{plant['id']}/reminders")).json()
+    watering = next(r for r in reminders if r["event_type"] == "watering")
+    assert watering["season_multipliers"] == plan["watering"]
+    assert watering["interval_days"] == 7
 
 
 async def test_apply_species_defaults_requires_species(client: httpx.AsyncClient):
