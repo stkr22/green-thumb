@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.1.0](https://github.com/stkr22/green-thumb/compare/v1.0.1...v1.1.0) (2026-12-15)
+
+
+### Features
+
+* **ui:** greenhouse redesign with dark mode and a Today page ([cc037ce](https://github.com/stkr22/green-thumb/commit/cc037ceec7dd6ddc76cbc1673fb91e19ed9890fa))
+* **ui:** greenhouse redesign with dark mode and a Today page that leads with what needs care ([34eec29](https://github.com/stkr22/green-thumb/commit/34eec29c94ae2ee507941d6d9aed9bb2025876f7))
+
 ## [1.0.1](https://github.com/stkr22/green-thumb/compare/v1.0.0...v1.0.1) (2026-11-28)
 
 
