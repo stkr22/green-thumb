@@ -6,6 +6,7 @@ import { useApplySeasonPlan } from '../api/hooks/useSeasons';
 import { useCreateSpecies, useDeleteSpecies, useUpdateSpecies } from '../api/hooks/useSpecies';
 import { speciesQuery } from '../api/queries';
 import type { SpeciesListItem } from '../api/types';
+import { useConfirm } from '../components/Confirm';
 import { Modal } from '../components/Modal';
 import { SpeciesForm } from '../components/SpeciesForm';
 import { useToast } from '../components/Toast';
@@ -13,38 +14,39 @@ import { useToast } from '../components/Toast';
 function intervalSummary(species: SpeciesListItem): string {
   const entries = Object.entries(species.default_intervals);
   if (entries.length === 0) return '';
-  return entries.map(([eventType, days]) => `${eventType} every ${days}d`).join(' · ');
+  return entries.map(([eventType, days]) => `${eventType} every ${days}d`).join(', ');
 }
 
 function SpeciesRow({ species, onEdit }: { species: SpeciesListItem; onEdit: () => void }) {
   const deleteSpecies = useDeleteSpecies();
+  const confirm = useConfirm();
   const summary = intervalSummary(species);
 
   return (
-    <li className="flex items-start justify-between gap-3 px-4 py-3">
+    <li className="flex items-center justify-between gap-2 py-2.5 pl-4 pr-2">
       <div className="min-w-0">
         <div className="flex flex-wrap items-center gap-2">
-          <Sprout className="h-4 w-4 shrink-0 text-emerald-600" />
-          <span className="font-medium">{species.name}</span>
-          {species.scientific_name && <span className="text-sm italic text-stone-500">{species.scientific_name}</span>}
-          <span className="rounded-full bg-stone-100 px-2 py-0.5 text-xs text-stone-600">
+          <Sprout className="h-4 w-4 shrink-0 text-fern" />
+          <span className="font-semibold">{species.name}</span>
+          {species.scientific_name && <span className="text-sm italic text-muted">{species.scientific_name}</span>}
+          <span className="rounded-full bg-sunken px-2 py-0.5 text-xs text-muted">
             {species.plant_count} {species.plant_count === 1 ? 'plant' : 'plants'}
           </span>
           {species.toxicity && (
-            <span className="rounded-full bg-red-50 px-2 py-0.5 text-xs text-red-700">{species.toxicity}</span>
+            <span className="rounded-full bg-overdue-soft px-2 py-0.5 text-xs text-overdue">{species.toxicity}</span>
           )}
           {species.deadheading && (
-            <span className="rounded-full bg-amber-50 px-2 py-0.5 text-xs text-amber-700">deadheading</span>
+            <span className="rounded-full bg-soon-soft px-2 py-0.5 text-xs text-soon">deadheading</span>
           )}
         </div>
-        {summary && <p className="mt-1 text-xs text-stone-500">{summary}</p>}
+        {summary && <p className="mt-1 text-xs text-muted">{summary}</p>}
       </div>
-      <div className="flex shrink-0 items-center gap-2">
+      <div className="flex shrink-0 items-center">
         <button
           type="button"
           title="Edit"
           aria-label={`Edit ${species.name}`}
-          className="text-stone-400 hover:text-stone-700"
+          className="btn-icon"
           onClick={onEdit}
         >
           <Pencil className="h-4 w-4" />
@@ -53,13 +55,14 @@ function SpeciesRow({ species, onEdit }: { species: SpeciesListItem; onEdit: () 
           type="button"
           title="Delete"
           aria-label={`Delete ${species.name}`}
-          className="text-stone-400 hover:text-red-600"
-          onClick={() => {
-            if (
-              window.confirm(`Delete ${species.name}? Plants of this species are kept but lose the species link.`)
-            ) {
-              deleteSpecies.mutate(species.id);
-            }
+          className="btn-icon hover:text-overdue"
+          onClick={async () => {
+            const confirmed = await confirm({
+              title: `Delete ${species.name}?`,
+              message: 'Plants of this species are kept; they lose the species link and its care guide.',
+              confirmLabel: 'Delete species',
+            });
+            if (confirmed) deleteSpecies.mutate(species.id);
           }}
         >
           <Trash2 className="h-4 w-4" />
@@ -85,8 +88,8 @@ export function SpeciesPage() {
 
   return (
     <div className="mx-auto max-w-3xl">
-      <div className="mb-6 flex items-center justify-between">
-        <h1 className="text-2xl font-bold">Species</h1>
+      <div className="mb-6 flex items-center justify-between gap-3">
+        <h1 className="page-title">Species</h1>
         <button type="button" className="btn-primary" onClick={() => setAddOpen(true)}>
           <Plus className="h-4 w-4" />
           Add species
@@ -94,7 +97,7 @@ export function SpeciesPage() {
       </div>
 
       <div className="relative mb-6 max-w-sm">
-        <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-stone-400" />
+        <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-faint" />
         <input
           type="search"
           aria-label="Search species"
@@ -106,13 +109,13 @@ export function SpeciesPage() {
       </div>
 
       {species.length === 0 ? (
-        <p className="text-stone-500">
+        <p className="text-muted">
           {search
             ? 'No species match your search.'
             : 'No species yet. Add one to share care advice and default reminders across plants of the same kind.'}
         </p>
       ) : (
-        <ul className="card divide-y divide-stone-100" aria-busy={deferredSearch !== search.trim()}>
+        <ul className="card divide-y divide-line" aria-busy={deferredSearch !== search.trim()}>
           {species.map((item) => (
             <SpeciesRow key={item.id} species={item} onEdit={() => setEditing(item)} />
           ))}

@@ -130,7 +130,7 @@ function SeasonPlanEditor({
 
   if (configurable.length === 0) {
     return (
-      <p className="text-xs text-stone-500">
+      <p className="text-xs text-muted">
         Set a watering or fertilising interval above to give this species a seasonal pace.
       </p>
     );
@@ -140,7 +140,7 @@ function SeasonPlanEditor({
     <div className="flex flex-col gap-3">
       {seasonInfo && seasonInfo.presets.length > 0 && (
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-xs text-stone-500">Start from:</span>
+          <span className="text-xs text-muted">Start from:</span>
           {seasonInfo.presets.map((preset) => (
             <button
               key={preset.key}
@@ -162,7 +162,7 @@ function SeasonPlanEditor({
         const style = careEventStyle(eventType);
         return (
           <div key={eventType}>
-            <p className="mb-1 text-xs font-medium text-stone-600">{style.label}</p>
+            <p className="mb-1 text-xs font-medium text-muted">{style.label}</p>
             <div className="flex flex-wrap gap-3">
               {SEASONS.map(({ key, label }) => {
                 const multiplier = plan[eventType]?.[key];
@@ -170,7 +170,7 @@ function SeasonPlanEditor({
                 const days = seasonDays(base, multiplier);
                 return (
                   <div key={key} className="w-24">
-                    <label className="mb-1 block text-xs text-stone-500" htmlFor={`${eventType}-${key}`}>
+                    <label className="mb-1 block text-xs text-muted" htmlFor={`${eventType}-${key}`}>
                       {label}
                       {seasonInfo?.current_season === key && ' ·  now'}
                     </label>
@@ -184,7 +184,7 @@ function SeasonPlanEditor({
                       // matching is substring-based, and that would collide with the
                       // "<event> interval" base field above.
                       aria-label={`${style.label} in ${label}`}
-                      className="input-base w-full disabled:bg-stone-100 disabled:text-stone-400"
+                      className="input-base w-full disabled:bg-sunken disabled:text-faint"
                       value={days ?? ''}
                       placeholder="paused"
                       onChange={(event) => {
@@ -192,7 +192,7 @@ function SeasonPlanEditor({
                         setCell(eventType, key, value > 0 ? daysToMultiplier(base, value) : undefined);
                       }}
                     />
-                    <label className="mt-1 flex items-center gap-1 text-xs text-stone-500">
+                    <label className="mt-1 flex items-center gap-1 text-xs text-muted">
                       <input
                         type="checkbox"
                         checked={paused}
@@ -233,7 +233,7 @@ function WindowEditor({
         const window = windows[eventType];
         return (
           <div key={eventType} className="flex flex-wrap items-end gap-2">
-            <span className="mb-2 text-xs font-medium text-stone-600">{style.label}</span>
+            <span className="mb-2 text-xs font-medium text-muted">{style.label}</span>
             {/* Which months a season covers depends on the hemisphere, so the
                 server supplies the mapping rather than the frontend assuming. */}
             {seasonInfo &&
@@ -260,7 +260,7 @@ function WindowEditor({
               anyLabel="Any time"
             />
             {window && (
-              <p className="mb-2 text-xs text-stone-500">
+              <p className="mb-2 text-xs text-muted">
                 due dates wait for {windowLabel(window[0], window[1])}
               </p>
             )}
@@ -387,7 +387,7 @@ export function SpeciesForm({ initial, submitLabel, busy, onSubmit }: SpeciesFor
 
       <fieldset>
         <legend className="mb-1 text-sm font-medium">Default care plan (every N days)</legend>
-        <p className="mb-2 text-xs text-stone-500">
+        <p className="mb-2 text-xs text-muted">
           New plants of this species get these reminders automatically; leave a field empty to skip it.
         </p>
         <div className="flex flex-wrap gap-3">
@@ -414,7 +414,7 @@ export function SpeciesForm({ initial, submitLabel, busy, onSubmit }: SpeciesFor
 
       <fieldset>
         <legend className="mb-1 text-sm font-medium">Seasonal pace</legend>
-        <p className="mb-2 text-xs text-stone-500">
+        <p className="mb-2 text-xs text-muted">
           The intervals above are the growing-season pace. Set what each season should be instead, or pause an
           event type for seasons when the plant is resting.
         </p>
@@ -424,7 +424,7 @@ export function SpeciesForm({ initial, submitLabel, busy, onSubmit }: SpeciesFor
       {baseDays.repotting > 0 && (
         <fieldset>
           <legend className="mb-1 text-sm font-medium">Time of year</legend>
-          <p className="mb-2 text-xs text-stone-500">
+          <p className="mb-2 text-xs text-muted">
             For jobs that belong in one part of the year. The interval keeps running at full speed — only the due
             date waits for these months.
           </p>

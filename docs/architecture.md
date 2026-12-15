@@ -119,8 +119,9 @@ reminder it finds the most recent matching care log and computes due state:
   reminder and it won't re-notify until another `interval_days / 2` has passed —
   so an ignored reminder doesn't fire every hour.
 
-The same due-state computation backs the `/dashboard` endpoint, so the dashboard
-and the notifications always agree on what's overdue.
+The same due-state computation backs the `/dashboard` endpoint (which feeds the
+Today page and the calendar), so the UI and the notifications always agree on
+what's overdue.
 
 ### Seasonal pacing
 

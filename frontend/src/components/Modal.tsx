@@ -28,7 +28,7 @@ export function Modal({ title, open, onClose, children }: ModalProps) {
     <dialog
       ref={dialogRef}
       aria-labelledby={titleId}
-      className="card m-auto w-[calc(100%-2rem)] max-w-lg p-0 backdrop:bg-black/40"
+      className="card m-auto w-[calc(100%-2rem)] max-w-lg p-0 text-ink shadow-2xl backdrop:bg-[#0b140e]/55 backdrop:backdrop-blur-[2px]"
       // Escape fires "cancel"; route it through onClose so React state stays
       // the source of truth for whether the dialog is open.
       onCancel={(event) => {
@@ -45,10 +45,10 @@ export function Modal({ title, open, onClose, children }: ModalProps) {
       {open && (
         <div className="max-h-[90dvh] overflow-y-auto p-6">
           <div className="mb-4 flex items-center justify-between">
-            <h2 id={titleId} className="text-lg font-semibold">
+            <h2 id={titleId} className="section-title text-2xl">
               {title}
             </h2>
-            <button type="button" aria-label="Close" onClick={onClose} className="text-stone-400 hover:text-stone-700">
+            <button type="button" aria-label="Close" onClick={onClose} className="btn-icon -mr-2">
               <X className="h-5 w-5" />
             </button>
           </div>

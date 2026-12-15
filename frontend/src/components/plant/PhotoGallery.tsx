@@ -5,6 +5,7 @@ import { thumbnailUrl } from '../../api/client';
 import { useDeletePhoto, usePhotos, useUploadPhoto } from '../../api/hooks/usePhotos';
 import { useSetCoverPhoto } from '../../api/hooks/usePlants';
 import { formatDate } from '../../lib/dates';
+import { useConfirm } from '../Confirm';
 import { useToast } from '../Toast';
 
 export function PhotoGallery({ plantId, coverPhotoId }: { plantId: string; coverPhotoId: string | null }) {
@@ -13,6 +14,7 @@ export function PhotoGallery({ plantId, coverPhotoId }: { plantId: string; cover
   const deletePhoto = useDeletePhoto(plantId);
   const setCover = useSetCoverPhoto(plantId);
   const { notify } = useToast();
+  const confirm = useConfirm();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(0);
 
@@ -32,12 +34,12 @@ export function PhotoGallery({ plantId, coverPhotoId }: { plantId: string; cover
   };
 
   return (
-    <section className="card p-5">
+    <section className="card p-5 sm:p-6">
       <div className="mb-3 flex items-center justify-between">
-        <h2 className="font-semibold">Photos</h2>
+        <h2 className="section-title">Photos</h2>
         <button
           type="button"
-          className="btn-secondary"
+          className="btn-secondary px-3 py-1.5"
           disabled={uploading > 0}
           onClick={() => fileInputRef.current?.click()}
         >
@@ -58,7 +60,7 @@ export function PhotoGallery({ plantId, coverPhotoId }: { plantId: string; cover
         />
       </div>
       {photos.length === 0 ? (
-        <p className="text-sm text-stone-500">No photos yet.</p>
+        <p className="text-sm text-muted">No photos yet. A photo every few months shows how it grows.</p>
       ) : (
         <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
           {photos.map((photo) => {
@@ -71,16 +73,16 @@ export function PhotoGallery({ plantId, coverPhotoId }: { plantId: string; cover
                   loading="lazy"
                   width={400}
                   height={128}
-                  className="h-32 w-full rounded-lg object-cover"
+                  className="h-36 w-full rounded-2xl object-cover"
                 />
                 {/* Always visible on touch screens; hover/focus-revealed on desktop. */}
-                <div className="absolute inset-0 flex items-end justify-between rounded-lg bg-black/20 p-2 sm:bg-black/30 sm:opacity-0 sm:transition-opacity sm:group-hover:opacity-100 sm:group-focus-within:opacity-100">
+                <div className="absolute inset-0 flex items-end justify-between rounded-2xl bg-black/20 p-2 sm:bg-black/30 sm:opacity-0 sm:transition-opacity sm:group-hover:opacity-100 sm:group-focus-within:opacity-100">
                   <button
                     type="button"
                     aria-pressed={isCover}
                     aria-label={isCover ? 'Current cover photo' : 'Set as cover photo'}
                     title={isCover ? 'Current cover photo' : 'Set as cover photo'}
-                    className="rounded bg-white/90 p-1.5 text-amber-500 hover:bg-white"
+                    className="flex h-9 w-9 items-center justify-center rounded-full bg-white/90 text-amber-600 hover:bg-white"
                     onClick={() => setCover.mutate(photo.id)}
                   >
                     <Star className="h-4 w-4" fill={isCover ? 'currentColor' : 'none'} />
@@ -89,12 +91,15 @@ export function PhotoGallery({ plantId, coverPhotoId }: { plantId: string; cover
                     type="button"
                     aria-label="Delete photo"
                     title="Delete photo"
-                    className="rounded bg-white/90 p-1.5 text-red-600 hover:bg-white"
-                    onClick={() => {
+                    className="flex h-9 w-9 items-center justify-center rounded-full bg-white/90 text-red-700 hover:bg-white"
+                    onClick={async () => {
                       // Unlike logs/reminders, a photo can't be restored client-side.
-                      if (window.confirm('Delete this photo? This cannot be undone.')) {
-                        deletePhoto.mutate(photo.id, { onSuccess: () => notify('Photo deleted') });
-                      }
+                      const confirmed = await confirm({
+                        title: 'Delete this photo?',
+                        message: 'The photo cannot be restored afterwards.',
+                        confirmLabel: 'Delete photo',
+                      });
+                      if (confirmed) deletePhoto.mutate(photo.id, { onSuccess: () => notify('Photo deleted') });
                     }}
                   >
                     <Trash2 className="h-4 w-4" />

@@ -22,8 +22,8 @@ test('a location can be renamed, a cancelled rename leaves no trace, and deletio
 
   await createPlant(page, plantName, { location: renamed });
   await page.goto('/locations');
-  page.once('dialog', (dialog) => void dialog.accept());
   await page.getByRole('button', { name: `Delete ${renamed}` }).click();
+  await page.getByRole('dialog', { name: `Delete ${renamed}?` }).getByRole('button', { name: 'Delete location' }).click();
   await expect(page.getByText(renamed)).toHaveCount(0);
 
   await page.goto('/plants');

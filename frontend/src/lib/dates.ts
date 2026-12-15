@@ -73,3 +73,23 @@ export function horizonToEndOfMonth(year: number, month: number, now = Date.now(
   const endOfMonth = new Date(year, month + 1, 0);
   return Math.min(366, Math.max(1, Math.ceil((endOfMonth.getTime() - now) / DAY_MS)));
 }
+
+/** "today", "tomorrow", or a weekday and date for a local-date key from dateKey(). */
+export function formatDayHeading(key: string, now = new Date()): string {
+  const date = new Date(`${key}T00:00:00`);
+  const days = Math.round((startOfLocalDay(date) - startOfLocalDay(now)) / DAY_MS);
+  if (days === 0) return 'today';
+  if (days === 1) return 'tomorrow';
+  if (days === -1) return 'yesterday';
+  return date.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
+}
+
+/** Today's date as a heading line, e.g. "Tuesday, 15 December". */
+export function formatToday(now = new Date()): string {
+  return now.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
+}
+
+/** Month and day only, for dates that are never more than a few weeks away. */
+export function formatShortDate(iso: string): string {
+  return new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+}

@@ -1,10 +1,10 @@
 import { Link } from 'react-router';
-import { Droplets, Leaf, MapPin } from 'lucide-react';
+import { MapPin } from 'lucide-react';
 
-import { thumbnailUrl } from '../api/client';
-import { useCreateLog } from '../api/hooks/useLogs';
+import { useCreateLog, useDeleteLog } from '../api/hooks/useLogs';
 import type { PlantListItem } from '../api/types';
 import { CareEventChip } from './CareEventChip';
+import { PlantAvatar } from './PlantAvatar';
 import { useToast } from './Toast';
 import { careEventStyle } from '../lib/careEvents';
 import { formatDaysAgo } from '../lib/dates';
@@ -14,88 +14,93 @@ interface PlantCardProps {
   locationName?: string;
 }
 
+const QUICK_EVENTS = ['watering', 'fertilising'];
+
 export function PlantCard({ plant, locationName }: PlantCardProps) {
   const createLog = useCreateLog(plant.id);
+  const deleteLog = useDeleteLog(plant.id);
   const { notify } = useToast();
+  const dueEvents = plant.due_events ?? [];
+  const needsCare = dueEvents.length > 0;
 
   // The title link is "stretched" over the whole card (its ::after covers it),
   // while the quick-log buttons sit above it as siblings. Buttons nested inside
   // a link are invalid HTML and made the whole card read as one link.
+  // Compact by design: a small tile keeps several plants on a phone screen, and the column layout pins the buttons to the
+  // bottom so they line up across a row of cards of different heights.
   return (
-    <article className="card relative overflow-hidden transition hover:shadow-md">
-      {plant.cover_photo_id ? (
-        <img
-          src={thumbnailUrl(plant.cover_photo_id)}
-          alt=""
-          loading="lazy"
-          width={400}
-          height={160}
-          className="h-40 w-full object-cover"
-        />
-      ) : (
-        <div className="flex h-40 w-full items-center justify-center bg-emerald-50">
-          <Leaf className="h-10 w-10 text-emerald-300" />
-        </div>
-      )}
-      <div className="p-4">
-        <h3 className="font-semibold">
-          <Link to={`/plants/${plant.id}`} className="after:absolute after:inset-0 after:content-['']">
-            {plant.name}
-          </Link>
-        </h3>
-        {plant.species_display_name && (
-          <p className="text-sm italic text-stone-500">{plant.species_display_name}</p>
-        )}
-        <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-stone-500">
+    <article
+      className={`card relative flex flex-col gap-3 p-4 transition-colors hover:border-line-strong ${
+        needsCare ? 'ring-1 ring-overdue/40' : ''
+      }`}
+    >
+      <div className="flex items-start gap-3">
+        <PlantAvatar name={plant.name} photoId={plant.cover_photo_id} />
+        <div className="min-w-0 flex-1">
+          <h3 className="font-display truncate text-[1.4rem]">
+            <Link to={`/plants/${plant.id}`} className="after:absolute after:inset-0 after:rounded-3xl after:content-['']">
+              {plant.name}
+            </Link>
+          </h3>
+          {plant.species_display_name && <p className="truncate text-sm italic text-muted">{plant.species_display_name}</p>}
           {locationName && (
-            <span className="flex items-center gap-1">
+            <p className="mt-0.5 flex items-center gap-1 text-xs text-muted">
               <MapPin className="h-3 w-3" />
               {locationName}
-            </span>
+            </p>
           )}
-          <span className="flex items-center gap-1">
-            <Droplets className="h-3 w-3 text-sky-500" />
-            {plant.last_watered_at ? `watered ${formatDaysAgo(plant.last_watered_at)}` : 'never watered'}
-          </span>
         </div>
-        {(plant.due_events ?? []).length > 0 && (
-          <div className="mt-2 flex flex-wrap gap-1">
-            {(plant.due_events ?? []).map((eventType) => (
-              <CareEventChip key={eventType} eventType={eventType}>
-                {careEventStyle(eventType).verb} due
-              </CareEventChip>
-            ))}
-          </div>
-        )}
-        {plant.tags.length > 0 && (
-          <div className="mt-2 flex flex-wrap gap-1">
-            {plant.tags.map((tag) => (
-              <span key={tag} className="rounded-full bg-stone-100 px-2 py-0.5 text-xs text-stone-600">
-                {tag}
-              </span>
-            ))}
-          </div>
-        )}
-        <div className="relative z-10 mt-3 flex gap-2">
-          {['watering', 'fertilising'].map((eventType) => {
-            const event = careEventStyle(eventType);
-            return (
-              <button
-                key={eventType}
-                type="button"
-                className="btn-secondary flex-1"
-                aria-label={`${event.verb} ${plant.name}`}
-                disabled={createLog.isPending}
-                onClick={() =>
-                  createLog.mutate({ event_type: eventType }, { onSuccess: () => notify(`${event.verb} logged`) })
-                }
-              >
-                <event.Icon className={`h-4 w-4 ${event.icon}`} />
-                {event.verb}
-              </button>
-            );
-          })}
+      </div>
+
+      <div className="flex flex-wrap items-center gap-1.5 text-xs">
+        {dueEvents.map((eventType) => (
+          <CareEventChip key={eventType} eventType={eventType}>
+            {careEventStyle(eventType).verb} due
+          </CareEventChip>
+        ))}
+        <span className="text-muted">
+          {plant.last_watered_at ? `Watered ${formatDaysAgo(plant.last_watered_at)}` : 'Never watered'}
+        </span>
+      </div>
+
+      {plant.tags.length > 0 && (
+        <div className="flex flex-wrap gap-1">
+          {plant.tags.map((tag) => (
+            <span key={tag} className="rounded-full bg-sunken px-2 py-0.5 text-xs text-muted">
+              {tag}
+            </span>
+          ))}
         </div>
+      )}
+
+      <div className="relative z-10 mt-auto grid grid-cols-2 gap-2">
+        {QUICK_EVENTS.map((eventType) => {
+          const event = careEventStyle(eventType);
+          return (
+            <button
+              key={eventType}
+              type="button"
+              className="btn-secondary px-2"
+              aria-label={`${event.verb} ${plant.name}`}
+              disabled={createLog.isPending}
+              onClick={() =>
+                createLog.mutate(
+                  { event_type: eventType },
+                  {
+                    onSuccess: (log) =>
+                      notify(`${event.pastTense} ${plant.name}`, 'success', {
+                        label: 'Undo',
+                        onClick: () => deleteLog.mutate(log.id),
+                      }),
+                  },
+                )
+              }
+            >
+              <event.Icon className={`h-4 w-4 ${event.icon}`} />
+              {event.verb}
+            </button>
+          );
+        })}
       </div>
     </article>
   );

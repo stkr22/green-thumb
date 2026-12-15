@@ -30,6 +30,31 @@ test('form fields are at least 16px on phones so iOS does not zoom on focus', as
   expect(await smallestFieldFontPx(page), 'species dialog').toBeGreaterThanOrEqual(16);
 });
 
+test('phones get four tabs, with Species and Locations reachable from Profile', async ({ page }) => {
+  await page.goto('/');
+  const nav = page.getByRole('navigation', { name: 'Main' });
+  await expect(nav.getByRole('link')).toHaveText(['Today', 'Plants', 'Calendar', 'Profile']);
+
+  await nav.getByRole('link', { name: 'Profile' }).click();
+  await page.getByRole('navigation', { name: 'Library' }).getByRole('link', { name: /^Species/ }).click();
+  await expect(page.getByRole('heading', { name: 'Species', level: 1 })).toBeVisible();
+  await page.goBack();
+  await page.getByRole('navigation', { name: 'Library' }).getByRole('link', { name: /^Locations/ }).click();
+  await expect(page.getByRole('heading', { name: 'Locations', level: 1 })).toBeVisible();
+});
+
+test('no page is wider than a phone screen', async ({ page }) => {
+  // A long plant name in a Today row has to truncate, not widen the page.
+  await createPlant(page, `A plant with a rather long name ${stamp()}`);
+  await addReminder(page);
+  for (const path of ['/', '/plants', '/calendar', '/profile', '/plants/new']) {
+    await page.goto(path);
+    await page.waitForLoadState('networkidle');
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    expect(overflow, path).toBeLessThanOrEqual(0);
+  }
+});
+
 test('the bottom nav stays flush with the viewport bottom while the page scrolls', async ({ page }) => {
   // A plant detail page with a reminder is comfortably taller than a phone.
   await createPlant(page, `Tall ${stamp()}`);

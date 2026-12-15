@@ -5,7 +5,7 @@
 // so "refresh the cards" never refetches every open plant's logs and photos,
 // and "everything about plant X" is one prefix (plantKeys.one).
 
-import { keepPreviousData, queryOptions, type QueryClient } from '@tanstack/react-query';
+import { queryOptions, type QueryClient } from '@tanstack/react-query';
 
 import { api, ApiError } from './client';
 import type {
@@ -22,8 +22,7 @@ import type {
   UserRead,
 } from './types';
 
-export const LOGS_PAGE_SIZE = 20;
-// The journal shows the whole history; one generous page keeps it a single request.
+// The history shows the whole log; one generous page keeps it a single request.
 export const JOURNAL_LOG_LIMIT = 500;
 
 export interface PlantFilters {
@@ -78,15 +77,6 @@ export const plantQueries = {
       queryKey: plantKeys.reminders(plantId),
       queryFn: () => api<ReminderStatusRead[]>(`/api/v1/plants/${plantId}/reminders`),
     }),
-  logPage: (plantId: string, eventType: string | undefined, page: number) => {
-    const params = new URLSearchParams({ limit: `${LOGS_PAGE_SIZE}`, offset: `${page * LOGS_PAGE_SIZE}` });
-    if (eventType) params.set('event_type', eventType);
-    return queryOptions({
-      queryKey: [...plantKeys.logs(plantId), 'page', { eventType, page }] as const,
-      queryFn: () => api<CareLogRead[]>(`/api/v1/plants/${plantId}/logs?${params}`),
-      placeholderData: keepPreviousData,
-    });
-  },
   journal: (plantId: string) =>
     queryOptions({
       queryKey: [...plantKeys.logs(plantId), 'journal'] as const,

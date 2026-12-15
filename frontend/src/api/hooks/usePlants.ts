@@ -69,11 +69,15 @@ export function useApplySpeciesDefaults(plantId: string) {
   });
 }
 
+/** Plain function for flows that only know the plant id after creating it. */
+export function setCoverPhoto(plantId: string, photoId: string): Promise<PlantRead> {
+  return api<PlantRead>(`/api/v1/plants/${plantId}/cover`, { method: 'POST', ...jsonBody({ photo_id: photoId }) });
+}
+
 export function useSetCoverPhoto(plantId: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (photoId: string) =>
-      api<PlantRead>(`/api/v1/plants/${plantId}/cover`, { method: 'POST', ...jsonBody({ photo_id: photoId }) }),
+    mutationFn: (photoId: string) => setCoverPhoto(plantId, photoId),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: plantKeys.detail(plantId) });
       void queryClient.invalidateQueries({ queryKey: plantKeys.lists() });
