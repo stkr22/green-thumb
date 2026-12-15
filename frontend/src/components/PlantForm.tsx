@@ -1,9 +1,11 @@
 // Shared create/edit plant form (React Hook Form + Zod). Tags are entered as a
 // comma-separated string and converted on submit. Species is picked from the
 // shared species library (with inline creation); the free-text species fields
-// only appear for plants without a species link.
+// are an opt-in fallback for plants without a species link, so the form
+// doesn't open with three species fields.
 
 import { useState } from 'react';
+import type { ReactNode } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Plus } from 'lucide-react';
@@ -49,9 +51,11 @@ interface PlantFormProps {
   submitLabel: string;
   busy: boolean;
   onSubmit: (payload: PlantCreate) => void;
+  /** Extra controls rendered just above the submit button (e.g. a photo picker). */
+  children?: ReactNode;
 }
 
-export function PlantForm({ initial, submitLabel, busy, onSubmit }: PlantFormProps) {
+export function PlantForm({ initial, submitLabel, busy, onSubmit, children }: PlantFormProps) {
   const { data: locations = [] } = useLocations();
   const { data: speciesList = [] } = useSpecies();
   const createSpecies = useCreateSpecies();
@@ -69,6 +73,8 @@ export function PlantForm({ initial, submitLabel, busy, onSubmit }: PlantFormPro
     },
   });
   const speciesId = useWatch({ control: form.control, name: 'species_id' });
+  // Open from the start when editing a plant that already uses the free text.
+  const [manualSpecies, setManualSpecies] = useState(Boolean(initial?.species_name || initial?.scientific_name));
 
   return (
     <>
@@ -97,7 +103,7 @@ export function PlantForm({ initial, submitLabel, busy, onSubmit }: PlantFormPro
               </select>
               <button
                 type="button"
-                className="btn-secondary shrink-0"
+                className="btn-secondary shrink-0 px-3"
                 title="Create a new species"
                 onClick={() => setNewSpeciesOpen(true)}
               >
@@ -109,7 +115,16 @@ export function PlantForm({ initial, submitLabel, busy, onSubmit }: PlantFormPro
         </Field>
 
         {/* Free-text fallback for plants that aren't worth a species entry. */}
-        {!speciesId && (
+        {!speciesId && !manualSpecies && (
+          <button
+            type="button"
+            className="-mt-2 self-start text-sm font-medium text-fern underline-offset-2 hover:underline"
+            onClick={() => setManualSpecies(true)}
+          >
+            Not in the list? Type the species instead
+          </button>
+        )}
+        {!speciesId && manualSpecies && (
           <>
             <Field label="Species (free text)">
               {(id) => <input id={id} className="input-base" placeholder="Monstera" {...form.register('species_name')} />}
@@ -143,7 +158,9 @@ export function PlantForm({ initial, submitLabel, busy, onSubmit }: PlantFormPro
           {(id) => <textarea id={id} className="input-base" rows={3} {...form.register('notes')} />}
         </Field>
 
-        <button type="submit" className="btn-primary self-start" disabled={busy}>
+        {children}
+
+        <button type="submit" className="btn-primary mt-2 self-start" disabled={busy}>
           {submitLabel}
         </button>
       </form>

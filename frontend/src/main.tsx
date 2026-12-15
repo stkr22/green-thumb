@@ -5,6 +5,7 @@ import { registerSW } from 'virtual:pwa-register';
 
 import { App } from './App';
 import { queryClient } from './api/queryClient';
+import { ConfirmProvider } from './components/Confirm';
 import { ToastProvider } from './components/Toast';
 import './index.css';
 
@@ -15,7 +16,9 @@ createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
       <ToastProvider>
-        <App />
+        <ConfirmProvider>
+          <App />
+        </ConfirmProvider>
       </ToastProvider>
     </QueryClientProvider>
   </StrictMode>,

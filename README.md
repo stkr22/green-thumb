@@ -24,10 +24,11 @@ with SSO login through [Zitadel](https://zitadel.com).
 - **Seasonal care** — per-species season plans slow watering and pause feeding
   while plants are resting, then pick the pace back up in spring; jobs like
   repotting can be pinned to a window of months instead
-- **Dashboard** — overdue and upcoming care at a glance, with one-tap quick-log
+- **Today** — which plants need care right now, overdue and upcoming care, with one-tap logging and Undo
 - **Calendar** — monthly view of upcoming care
-- **Photos & growth journal** — gallery per plant with a selectable cover photo,
+- **Photos & history** — gallery per plant with a selectable cover photo,
   plus a merged photo/care timeline
+- **Light and dark** themes that follow the device setting
 - **Installable PWA** with native **Web Push** notifications and/or ntfy
   (per-user topic override)
 - **SSO login** through Zitadel (OIDC); no passwords stored by the app

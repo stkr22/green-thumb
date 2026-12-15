@@ -7,7 +7,7 @@ const authFile = 'e2e/.auth/state.json';
 
 setup('authenticate via dev-login', async ({ page }) => {
   await page.goto('/auth/dev-login');
-  // dev-login sets the cookie and 302-redirects to the dashboard.
-  await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
+  // dev-login sets the cookie and 302-redirects to the Today page.
+  await expect(page.getByRole('link', { name: 'Today', exact: true })).toHaveAttribute('aria-current', 'page');
   await page.context().storageState({ path: authFile });
 });

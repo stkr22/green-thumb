@@ -18,16 +18,16 @@ interface FieldProps {
 
 export function Field({ label, children, error, hint, size = 'md', className }: FieldProps) {
   const id = useId();
-  const labelClass = size === 'sm' ? 'mb-1 block text-xs text-stone-500' : 'mb-1 block text-sm font-medium';
+  const labelClass = size === 'sm' ? 'mb-1 block text-xs font-medium text-muted' : 'mb-1.5 block text-sm font-semibold';
   return (
     <div className={className}>
       <label htmlFor={id} className={labelClass}>
         {label}
       </label>
       {children(id)}
-      {hint && <p className="mt-1 text-xs text-stone-500">{hint}</p>}
+      {hint && <p className="mt-1 text-xs text-muted">{hint}</p>}
       {error && (
-        <p role="alert" className="mt-1 text-sm text-red-600">
+        <p role="alert" className="mt-1 text-sm text-overdue">
           {error}
         </p>
       )}

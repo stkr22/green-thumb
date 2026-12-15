@@ -1,23 +1,27 @@
 import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
+import { useQueryClient } from '@tanstack/react-query';
 import { Camera } from 'lucide-react';
 
 import { uploadPhoto } from '../api/hooks/usePhotos';
-import { useCreatePlant } from '../api/hooks/usePlants';
+import { setCoverPhoto, useCreatePlant } from '../api/hooks/usePlants';
+import { plantKeys } from '../api/queries';
+import { Field } from '../components/Field';
 import { PlantForm } from '../components/PlantForm';
 import { useToast } from '../components/Toast';
 
 export function PlantNewPage() {
   const navigate = useNavigate();
   const createPlant = useCreatePlant();
+  const queryClient = useQueryClient();
   const { notify } = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [photoName, setPhotoName] = useState<string>('');
 
   return (
     <div className="mx-auto max-w-xl">
-      <h1 className="mb-6 text-2xl font-bold">Add plant</h1>
-      <div className="card p-6">
+      <h1 className="page-title mb-6">Add plant</h1>
+      <div className="card p-5 sm:p-6">
         <PlantForm
           submitLabel="Create plant"
           busy={createPlant.isPending}
@@ -30,7 +34,11 @@ export function PlantNewPage() {
                 let photoError: string | null = null;
                 if (file) {
                   try {
-                    await uploadPhoto(plant.id, file);
+                    // The photo picked while creating the plant is its face.
+                    const photo = await uploadPhoto(plant.id, file);
+                    await setCoverPhoto(plant.id, photo.id);
+                    // Created before the cover existed; refresh the cards and detail.
+                    void queryClient.invalidateQueries({ queryKey: plantKeys.all });
                   } catch (error) {
                     photoError = error instanceof Error ? error.message : 'upload failed';
                   }
@@ -41,22 +49,26 @@ export function PlantNewPage() {
               },
             });
           }}
-        />
-        <div className="mt-4 border-t border-stone-100 pt-4">
-          <p className="mb-1 block text-sm font-medium">Photo (optional)</p>
-          <button type="button" className="btn-secondary" onClick={() => fileInputRef.current?.click()}>
-            <Camera className="h-4 w-4" />
-            {photoName || 'Choose photo'}
-          </button>
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept="image/*"
-            aria-label="Photo"
-            className="hidden"
-            onChange={(event) => setPhotoName(event.target.files?.[0]?.name ?? '')}
-          />
-        </div>
+        >
+          <Field label="Photo (optional)">
+            {(id) => (
+              <>
+                <button type="button" className="btn-secondary" onClick={() => fileInputRef.current?.click()}>
+                  <Camera className="h-4 w-4" />
+                  {photoName || 'Choose photo'}
+                </button>
+                <input
+                  id={id}
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  onChange={(event) => setPhotoName(event.target.files?.[0]?.name ?? '')}
+                />
+              </>
+            )}
+          </Field>
+        </PlantForm>
       </div>
     </div>
   );

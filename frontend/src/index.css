@@ -1,25 +1,154 @@
 @import 'tailwindcss';
+/* Self-hosted (no font CDN for a self-hosted app). The "standard" build carries
+   the width and optical-size axes the display style relies on. */
+@import '@fontsource-variable/bricolage-grotesque/standard.css';
+
+/* Design tokens. Every colour in the UI goes through these, so dark mode is a
+   second set of values rather than a dark: variant on every element. The
+   palette is a glasshouse: sage-tinted surfaces and forest-green ink instead of
+   neutral greys, so the plants (photos, care colours) are the only saturated
+   things on screen. */
+:root {
+  color-scheme: light dark;
+  --canvas: #eaf0e7;
+  --surface: #f9fbf7;
+  --sunken: #dfe8db;
+  --line: #d3ddcf;
+  --line-strong: #b6c4b1;
+  --ink: #1c3124;
+  --muted: #56685b;
+  --faint: #7c8c80;
+  --fern: #2b6a47;
+  --fern-strong: #20543a;
+  --fern-soft: #d5ebd9;
+  --on-fern: #f4fbf5;
+  --overdue: #b42a1f;
+  --overdue-soft: #f8e1dc;
+  --soon: #94600a;
+  --soon-soft: #f6ead0;
+  --inverse: #1c3124;
+  --on-inverse: #eef5ef;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --canvas: #0e1812;
+    --surface: #15221a;
+    --sunken: #1c2c22;
+    --line: #253829;
+    --line-strong: #345039;
+    --ink: #e2ece3;
+    --muted: #9db0a1;
+    --faint: #73877a;
+    --fern: #84cf9c;
+    --fern-strong: #a2dfb5;
+    --fern-soft: #1e3a28;
+    --on-fern: #0c1a11;
+    --overdue: #ff8f84;
+    --overdue-soft: #3b1c18;
+    --soon: #e8b95c;
+    --soon-soft: #352a14;
+    --inverse: #e2ece3;
+    --on-inverse: #15221a;
+  }
+}
+
+@theme inline {
+  --font-sans: 'Bricolage Grotesque Variable', ui-sans-serif, system-ui, sans-serif;
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-sunken: var(--sunken);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-faint: var(--faint);
+  --color-fern: var(--fern);
+  --color-fern-strong: var(--fern-strong);
+  --color-fern-soft: var(--fern-soft);
+  --color-on-fern: var(--on-fern);
+  --color-overdue: var(--overdue);
+  --color-overdue-soft: var(--overdue-soft);
+  --color-soon: var(--soon);
+  --color-soon-soft: var(--soon-soft);
+  --color-inverse: var(--inverse);
+  --color-on-inverse: var(--on-inverse);
+}
+
+@layer base {
+  html {
+    background: var(--canvas);
+    color: var(--ink);
+    -webkit-tap-highlight-color: transparent;
+  }
+  /* Native checkboxes, radios and range inputs pick up the brand colour. */
+  input,
+  select,
+  textarea {
+    accent-color: var(--fern);
+  }
+  :focus-visible {
+    outline: 2px solid var(--fern);
+    outline-offset: 2px;
+  }
+}
+
+/* One family, two voices: the display voice narrows the width axis and uses
+   the largest optical size, so headings read as tall and leafy rather than as
+   a bolder copy of the body text. */
+@utility font-display {
+  font-variation-settings: 'wdth' 78, 'opsz' 96;
+  font-weight: 640;
+  letter-spacing: -0.015em;
+  line-height: 1.05;
+}
+
+/* The app's one shape: a leaf, two rounded corners and two near-points. Used
+   for plant tiles, the active nav item and today's date, so it marks "living
+   thing" or "you are here", never decoration. */
+@utility leaf {
+  border-radius: 10% 62% 10% 62%;
+}
 
 /* Shared form control look so every page stays consistent.
    16px on phones: iOS Safari zooms in on focusing any field with smaller text
    and often stays zoomed after blur, which offsets fixed elements (the bottom
    nav floated mid-screen until the next scroll). 14px from the sm breakpoint. */
 @utility input-base {
-  @apply w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-base text-stone-800 sm:text-sm placeholder-stone-400 focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500;
+  @apply w-full rounded-xl border border-line-strong bg-surface px-3 py-2 text-base text-ink sm:text-sm placeholder-faint focus:border-fern focus:outline-none focus:ring-1 focus:ring-fern;
 }
 
 @utility btn-primary {
-  @apply inline-flex items-center gap-2 rounded-lg bg-emerald-600 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50;
+  @apply inline-flex items-center justify-center gap-2 rounded-full bg-fern px-4 py-2 text-sm font-semibold text-on-fern hover:bg-fern-strong disabled:cursor-not-allowed disabled:opacity-50;
 }
 
 @utility btn-secondary {
-  @apply inline-flex items-center gap-2 rounded-lg border border-stone-300 bg-white px-4 py-2 text-sm font-medium text-stone-700 hover:bg-stone-50 disabled:cursor-not-allowed disabled:opacity-50;
+  @apply inline-flex items-center justify-center gap-2 rounded-full border border-line-strong bg-surface px-4 py-2 text-sm font-medium text-ink hover:bg-sunken disabled:cursor-not-allowed disabled:opacity-50;
 }
 
 @utility btn-danger {
-  @apply inline-flex items-center gap-2 rounded-lg border border-red-200 bg-white px-3 py-1.5 text-sm font-medium text-red-600 hover:bg-red-50;
+  @apply inline-flex items-center justify-center gap-2 rounded-full border border-overdue/30 bg-surface px-3 py-1.5 text-sm font-medium text-overdue hover:bg-overdue-soft;
 }
 
+/* Square, icon-only control with a 40px tap target (the icon itself stays 16px). */
+@utility btn-icon {
+  @apply inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-faint hover:bg-sunken hover:text-ink disabled:opacity-50;
+}
+
+/* Sections sit on the canvas with a hairline border and no shadow: depth comes
+   from the surface/canvas contrast, so stacked sections stay calm. */
 @utility card {
-  @apply rounded-xl border border-stone-200 bg-white shadow-sm;
+  @apply rounded-3xl border border-line bg-surface;
+}
+
+@utility section-title {
+  @apply font-display text-xl text-ink;
+}
+
+@utility page-title {
+  @apply font-display text-4xl text-ink;
+}
+
+@utility btn-destructive {
+  @apply inline-flex items-center justify-center gap-2 rounded-full bg-overdue px-4 py-2 text-sm font-semibold text-surface hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50;
 }

@@ -1,4 +1,4 @@
-import { BellPlus, Droplets, Scissors, Shovel, Sprout, Sun, TriangleAlert } from 'lucide-react';
+import { BellPlus, Droplets, Scissors, Shovel, Sun, TriangleAlert } from 'lucide-react';
 
 import { useApplySpeciesDefaults } from '../../api/hooks/usePlants';
 import type { PlantDetail } from '../../api/types';
@@ -25,17 +25,16 @@ export function CareGuide({ plant }: { plant: PlantDetail }) {
   if (hints.length === 0 && !species.common_issues && !hasDefaults) return null;
 
   return (
-    <section className="card p-5">
+    <section className="card p-5 sm:p-6">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <h2 className="flex items-center gap-2 font-semibold">
-          <Sprout className="h-4 w-4 text-emerald-600" />
+        <h2 className="section-title flex items-baseline gap-2">
           Care guide
-          <span className="text-sm font-normal italic text-stone-500">{species.name}</span>
+          <span className="text-sm font-normal italic tracking-normal text-muted [font-variation-settings:normal]">{species.name}</span>
         </h2>
         {hasDefaults && (
           <button
             type="button"
-            className="btn-secondary"
+            className="btn-secondary px-3 py-1.5"
             disabled={applyDefaults.isPending}
             onClick={() =>
               applyDefaults.mutate(undefined, {
@@ -58,10 +57,10 @@ export function CareGuide({ plant }: { plant: PlantDetail }) {
         <dl className="grid gap-3 sm:grid-cols-2">
           {hints.map(({ icon: Icon, label, value }) => (
             <div key={label} className="flex items-start gap-2">
-              <Icon className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+              <Icon className="mt-0.5 h-4 w-4 shrink-0 text-fern" />
               <div>
                 <dt className="text-sm font-medium">{label}</dt>
-                <dd className="text-sm text-stone-600">{value}</dd>
+                <dd className="text-sm text-muted">{value}</dd>
               </div>
             </div>
           ))}
@@ -70,7 +69,7 @@ export function CareGuide({ plant }: { plant: PlantDetail }) {
       {species.common_issues && (
         <div className={hints.length > 0 ? 'mt-4' : ''}>
           <h3 className="mb-1 text-sm font-medium">Common issues & how to spot them</h3>
-          <p className="whitespace-pre-line text-sm text-stone-600">{species.common_issues}</p>
+          <p className="whitespace-pre-line text-sm text-muted">{species.common_issues}</p>
         </div>
       )}
     </section>

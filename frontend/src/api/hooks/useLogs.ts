@@ -39,10 +39,6 @@ async function applyLogOptimistically(queryClient: QueryClient, plantId: string,
   };
 }
 
-export function useLogs(plantId: string, eventType: string | undefined, page: number) {
-  return useQuery(plantQueries.logPage(plantId, eventType, page));
-}
-
 export function useJournalLogs(plantId: string) {
   return useQuery(plantQueries.journal(plantId));
 }
@@ -92,5 +88,15 @@ export function useDeleteLog(plantId: string) {
   return useMutation({
     mutationFn: (logId: string) => api<void>(`/api/v1/logs/${logId}`, { method: 'DELETE' }),
     onSuccess: () => invalidatePlantCare(queryClient, plantId),
+  });
+}
+
+// Cross-plant like useCreateLogForPlant: Undo on a dashboard row deletes a log
+// of whichever plant that row belongs to.
+export function useDeleteLogForPlant() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ logId }: { logId: string; plantId: string }) => api<void>(`/api/v1/logs/${logId}`, { method: 'DELETE' }),
+    onSuccess: (_data, { plantId }) => invalidatePlantCare(queryClient, plantId),
   });
 }

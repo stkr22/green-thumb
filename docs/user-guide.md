@@ -10,32 +10,46 @@ How to use Green Thumb day to day. For installation and configuration, see
 ## Signing in
 
 Green Thumb uses single sign-on (SSO). When you open the app you're redirected
-to your organisation's Zitadel login page; after signing in you land on the
-**Dashboard**. There is no separate Green Thumb password — your account is
+to your organisation's Zitadel login page; after signing in you land on
+**Today**. There is no separate Green Thumb password — your account is
 created automatically on first login.
 
-To sign out, use **Sign out** at the bottom of the sidebar. This clears your
-session and returns you to the login page.
+To sign out, use **Sign out** on the **Profile** page (or the sign-out icon
+under your name at the bottom of the sidebar on a larger screen). This clears
+your session and returns you to the login page.
 
-## Dashboard
+## Finding your way around
 
-The landing page summarises what needs attention:
+On a phone, the tab bar at the bottom holds the pages you use every day:
+**Today**, **Plants**, **Calendar** and **Profile**. **Species** and
+**Locations** are set-up pages you rarely need, so on a phone they are linked
+from the top of the **Profile** page. On a larger screen the sidebar lists
+every page.
+
+Green Thumb follows your device's light or dark setting.
+
+## Today
+
+The landing page opens with one sentence saying which plants need care today
+(or that none do), followed by your plant and location counts and, during a
+season with an adjusted pace, how many reminders are slowed down or paused.
+Below that:
 
 - **Overdue** — reminders whose plants haven't been cared for within their
-  interval (or have no matching care event yet).
-- **Next 7 days** — reminders coming due soon.
-- **Recently watered** — the latest waterings across all plants.
-- **Counts** — total plants and locations.
+  interval (or have no matching care event yet), with how overdue they are
+  ("2 days overdue", "never done").
+- **Next 7 days** — reminders coming due soon ("due tomorrow", "due in 3 days").
 
-Each row shows the event type as a colored chip (blue = watering, violet =
+Each row shows the care type as a colored icon (blue = watering, violet =
 fertilising, orange = repotting) so you can tell at a glance what's due, even
 on a phone.
 
 Click any plant in these lists to jump to its detail page — or act right
-here: every overdue/upcoming row has a **Done** button that logs the care
-event, an **alarm-clock** button that snoozes the reminder (see
-[Reminders](#reminders)), and when several plants have overdue watering a
-**Water all** button logs them in one go.
+here: every row has a **Done** button that logs the care event (the
+confirmation offers **Undo** if you tapped the wrong row), an **alarm-clock**
+button that snoozes the reminder (see [Reminders](#reminders)), and when
+several plants have overdue watering a **Water all** button logs them in one
+go.
 
 ## Locations
 
@@ -44,8 +58,8 @@ Locations are the rooms or areas where your plants live (e.g. "Living room",
 
 - **Add** a location with a name and optional description.
 - **Rename** a location (pencil icon).
-- **Delete** a location (trash icon). Plants in a deleted location are kept —
-  they simply become "no location".
+- **Delete** a location (trash icon, asks for confirmation). Plants in a
+  deleted location are kept — they simply become "no location".
 
 Each location shows how many plants it currently holds.
 
@@ -80,53 +94,65 @@ Deleting a species keeps its plants; they just lose the link.
 Click **+ Add plant** on the Plants page. Fields:
 
 - **Name** (required) — your name for the plant, e.g. "Kitchen Monstera".
-- **Species** — pick one from your species library, create one inline with
-  **New**, or leave it empty and use the free-text species fields instead.
+- **Species** — pick one from your species library or create one inline with
+  **New**. For a plant that isn't worth a species entry, choose **Not in the
+  list? Type the species instead** to enter a free-text species and
+  scientific name.
 - **Location** — choose an existing location, or leave as "No location".
 - **Tags** — comma-separated, e.g. `tropical, low-light`. Used for filtering.
 - **Notes** — free text.
-- **Photo** — optionally attach one photo at creation; you can add more later.
+- **Photo** — optionally attach one photo at creation; it becomes the plant's
+  cover photo. You can add more later.
 
 ### Browsing and filtering
 
-The **Plants** page shows a card per plant with its cover photo (or a
-placeholder), name, species, location, tags, and a "watered X days ago"
-indicator. When a care action is due, the card shows a colored chip (e.g.
-**Water due**), so you can spot what a plant needs even when browsing a
-single room or tag. You can:
+The **Plants** page shows a card per plant with its cover photo (or, without
+one, the plant's initial on a colored leaf), name, species, location, tags,
+and when it was last watered. When a care action is due, the card is outlined
+and shows a colored chip (e.g. **Water due**), so you can spot what a plant
+needs even when browsing a single room or tag. The **Water** and **Fertilise**
+buttons log care straight from the card, with **Undo** in the confirmation.
+You can:
 
 - **Search** by name or species (including the linked species' names).
 - **Filter by location**.
 - **Filter by tag** (the dropdown lists every tag currently in use).
-- **Sort** by name, longest-unwatered first, or recently-watered first.
+- **Sort** by plants needing care first (the default), name,
+  longest-unwatered first, or recently-watered first.
 
 ### Plant detail
 
-Open a plant to see everything about it and to take action:
+Open a plant to see everything about it and to take action. From top to
+bottom, the page runs from daily use to reference:
 
-- **Header** — cover photo, name, species/scientific name, location, tags, notes.
+- **Header** — cover photo, name, species/scientific name, location, tags,
+  notes. Without a cover photo, **Add photo** uploads one and makes it the
+  cover.
 - **Edit** — change any plant field.
-- **Delete** — removes the plant **and** its photos, care logs and reminders.
-- **Care guide** — the linked species' advice (light, watering, soil,
-  deadheading, toxicity, common issues) plus **Apply default care plan**.
+- **Delete** — removes the plant **and** its photos, care logs and reminders
+  (asks for confirmation).
 - **Care cards** — one tappable card per standard care type (**Water**,
   **Fertilise**, **Repot**) showing when it was last done and, if a reminder
   is configured, whether it's due or snoozed. Tap the card to log the event;
   the confirmation toast offers **Undo** in case of an accidental tap. Use
   **+ Custom** for any other event type.
+- **Reminders** — list, add, edit, switch on/off, snooze, and delete
+  reminders. Each reminder shows when it next fires ("due in 3 days", "due
+  today", overdue, or "snoozed until …"). The pencil button changes how often
+  it fires and in which months, keeping any seasonal pace. The event picker
+  offers the standard types; choose **Custom…** for anything else. Deleting
+  offers **Undo**.
+- **Care guide** — the linked species' advice (light, watering, soil,
+  deadheading, toxicity, common issues) plus **Apply default care plan**.
 - **Photos** — upload one or several images at once, set any photo as the
   **cover** (star icon), or delete photos (asks for confirmation). Deleting
   the cover photo just clears the cover. JPEG, PNG, WebP, GIF and AVIF up to
   15 MB (and 64 megapixels) are accepted; every photo is stored as a resized
   WebP, so the original file is not kept.
-- **Growth journal** — photos and care events merged into one month-by-month
-  timeline of the plant's life.
-- **Care log** — a timeline of all events, filterable by type and paginated.
-  Deleting an entry offers **Undo** in the confirmation toast.
-- **Reminders** — list, add, enable/disable, snooze, and delete reminders.
-  Each reminder shows when it next fires ("due in 3 days", "due today",
-  overdue, or "snoozed until …"). The event picker offers the standard types;
-  choose **Custom…** for anything else. Deleting offers **Undo**.
+- **History** — care events and photos in one month-by-month timeline. The
+  buttons above it narrow it to one care type or to photos; the latest 12
+  entries show first, with **Show all** for the rest. Deleting an entry
+  offers **Undo** in the confirmation toast.
 
 ## Logging care
 
@@ -145,9 +171,9 @@ A reminder watches one event type on one plant and a number of days
 - there is no matching care event yet, **or**
 - the most recent matching event is older than the interval.
 
-Overdue and upcoming reminders appear on the **Dashboard** and **Calendar**.
+Overdue and upcoming reminders appear on **Today** and the **Calendar**.
 If you've enabled notifications (below), you also get a push when a reminder is
-overdue. Disable a reminder (uncheck "enabled") to keep it without it firing.
+overdue. Switch a reminder off to keep it without it firing.
 
 Example: a watering reminder with an interval of 7 days notifies you once the
 plant hasn't been watered for more than a week.
@@ -156,10 +182,10 @@ plant hasn't been watered for more than a week.
 
 Sometimes a reminder is due but the action isn't actually needed — the soil
 is still wet, say. Instead of logging a watering that never happened, use the
-**alarm-clock** button (on a dashboard row or in the plant's reminders
+**alarm-clock** button (on a row on Today or in the plant's reminders
 section) to **snooze** the reminder for one interval. A snoozed reminder
 leaves the overdue list, stops notifying, and reappears under "Next 7 days"
-labeled **snoozed** so it doesn't silently vanish. Logging the care event, or
+labeled **snoozed until …** so it doesn't silently vanish. Logging the care event, or
 the snooze expiring, brings the reminder back to its normal schedule; the
 alarm-clock-off button cancels a snooze early.
 
@@ -203,8 +229,8 @@ builds up salts that damage its roots. A paused reminder:
 
 - Reminder intervals are labelled with the season when they differ from the
   base: *every 14 days · winter pace*.
-- The dashboard shows a banner naming the season and how many reminders are on
-  a seasonal pace or paused. It stays hidden until you set a plan.
+- **Today** names the season and how many reminders are on a seasonal pace or
+  paused. That line stays hidden until you set a plan.
 - Snoozing follows the seasonal pace too: snoozing a winter-slowed reminder
   defers it by the winter interval.
 
@@ -252,9 +278,11 @@ right months", a season pace means "go slower", and combining them would defer
 
 ## Calendar
 
-The **Calendar** shows a month at a time. Days with upcoming care show a count
-badge; overdue items appear on today. Click a day to list exactly which plants
-are due and for what. Use the arrows to change month.
+The **Calendar** shows a month at a time. Each day with care due shows one
+colored dot per reminder (blue = watering, violet = fertilising, orange =
+repotting); overdue items appear on today, whose number turns red. Click a day
+to list exactly which plants are due and for what. Use the arrows to change
+month.
 
 ## Installing the app (PWA)
 

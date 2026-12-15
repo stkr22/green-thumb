@@ -68,6 +68,31 @@ test('uploaded photos can become the cover', async ({ page }) => {
   await expect(page.getByRole('img', { name: plantName })).toBeVisible();
 });
 
+test('a photo chosen while adding a plant becomes its cover', async ({ page }) => {
+  const plantName = `Pictured ${stamp()}`;
+  await page.goto('/plants/new');
+  await page.getByLabel('Name', { exact: true }).fill(plantName);
+  await page.getByLabel('Photo').setInputFiles({ name: 'leaf.png', mimeType: 'image/png', buffer: TINY_PNG });
+  await page.getByRole('button', { name: 'Create plant' }).click();
+
+  await expect(page.getByRole('heading', { name: plantName, level: 1 })).toBeVisible();
+  await expect(page.getByRole('img', { name: plantName })).toBeVisible();
+});
+
+test('a species not in the library can be typed in', async ({ page }) => {
+  const plantName = `Unlisted ${stamp()}`;
+  await page.goto('/plants/new');
+  await page.getByLabel('Name', { exact: true }).fill(plantName);
+  // The free-text fields stay out of the way until asked for.
+  await expect(page.getByLabel('Species (free text)')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Not in the list? Type the species instead' }).click();
+  await page.getByLabel('Species (free text)').fill('Hoya');
+  await page.getByRole('button', { name: 'Create plant' }).click();
+
+  await expect(page.getByRole('heading', { name: plantName, level: 1 })).toBeVisible();
+  await expect(page.getByText('Hoya', { exact: true })).toBeVisible();
+});
+
 test('a rejected photo still lands on the created plant instead of inviting a resubmit', async ({ page }) => {
   const plantName = `Photo ${stamp()}`;
   await page.goto('/plants/new');
@@ -90,14 +115,21 @@ test('deleting a plant leaves no trace and raises no errors', async ({ page }) =
   page.on('response', (response) => {
     if (response.status() === 404) notFound.push(response.url());
   });
-  page.once('dialog', (dialog) => void dialog.accept());
+  // Cancelling the confirmation keeps the plant.
   await page.getByRole('button', { name: `Delete ${plantName}` }).click();
+  const confirm = page.getByRole('dialog', { name: `Delete ${plantName}?` });
+  await confirm.getByRole('button', { name: 'Cancel' }).click();
+  await expect(confirm).toBeHidden();
+  await expect(page.getByRole('heading', { name: plantName, level: 1 })).toBeVisible();
+
+  await page.getByRole('button', { name: `Delete ${plantName}` }).click();
+  await confirm.getByRole('button', { name: 'Delete plant' }).click();
 
   await expect(page).toHaveURL(/\/plants$/);
   await expect(page.getByText(`${plantName} deleted`)).toBeVisible();
   await expect(page.getByRole('link', { name: plantName })).toHaveCount(0);
   // Its reminder must be gone from the dashboard as well.
-  await page.getByRole('link', { name: 'Dashboard' }).click();
+  await page.getByRole('link', { name: 'Today' }).click();
   await expect(section(page, 'Overdue')).toBeVisible();
   await expect(page.getByRole('link', { name: plantName })).toHaveCount(0);
   expect(notFound).toEqual([]);

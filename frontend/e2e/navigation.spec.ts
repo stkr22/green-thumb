@@ -4,7 +4,9 @@ import { expect, test } from './fixtures';
 // navigation reaches each of them (lazy route chunks included).
 test('navigates between all main pages', async ({ page }) => {
   await page.goto('/');
-  await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
+  // The Today page's heading is a sentence about the plants, so it varies.
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Today', exact: true })).toHaveAttribute('aria-current', 'page');
   // The current user is shown in the sidebar footer.
   await expect(page.getByText('Demo Gardener')).toBeVisible();
 
@@ -39,7 +41,7 @@ test('a failed page load shows the error page, and Try again recovers', async ({
   await expect(page.getByRole('link', { name: 'Plants', exact: true })).toBeVisible();
 
   await page.getByRole('button', { name: 'Try again' }).click();
-  await expect(page.getByRole('heading', { name: 'Dashboard', level: 1 })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   await expect(page.getByRole('alert')).toHaveCount(0);
 });
 

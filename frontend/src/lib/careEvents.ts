@@ -17,6 +17,8 @@ export interface CareEventStyle {
   chip: string;
   /** Standalone icon color for inline icons without a chip background. */
   icon: string;
+  /** Solid fill for small markers such as the calendar dots. */
+  dot: string;
 }
 
 export const DEFAULT_CARE_EVENTS: CareEventStyle[] = [
@@ -26,8 +28,9 @@ export const DEFAULT_CARE_EVENTS: CareEventStyle[] = [
     verb: 'Water',
     pastTense: 'Watered',
     Icon: Droplets,
-    chip: 'bg-sky-100 text-sky-700',
-    icon: 'text-sky-600',
+    chip: 'bg-sky-100 text-sky-800 dark:bg-sky-400/15 dark:text-sky-300',
+    icon: 'text-sky-600 dark:text-sky-300',
+    dot: 'bg-sky-500 dark:bg-sky-300',
   },
   {
     eventType: 'fertilising',
@@ -35,8 +38,9 @@ export const DEFAULT_CARE_EVENTS: CareEventStyle[] = [
     verb: 'Fertilise',
     pastTense: 'Fertilised',
     Icon: FlaskConical,
-    chip: 'bg-violet-100 text-violet-700',
-    icon: 'text-violet-600',
+    chip: 'bg-violet-100 text-violet-800 dark:bg-violet-400/15 dark:text-violet-300',
+    icon: 'text-violet-600 dark:text-violet-300',
+    dot: 'bg-violet-500 dark:bg-violet-300',
   },
   {
     eventType: 'repotting',
@@ -44,8 +48,9 @@ export const DEFAULT_CARE_EVENTS: CareEventStyle[] = [
     verb: 'Repot',
     pastTense: 'Repotted',
     Icon: Shovel,
-    chip: 'bg-orange-100 text-orange-800',
-    icon: 'text-orange-600',
+    chip: 'bg-orange-100 text-orange-900 dark:bg-orange-400/15 dark:text-orange-300',
+    icon: 'text-orange-700 dark:text-orange-300',
+    dot: 'bg-orange-500 dark:bg-orange-300',
   },
 ];
 
@@ -62,7 +67,8 @@ export function careEventStyle(eventType: string): CareEventStyle {
     verb: capitalized,
     pastTense: capitalized,
     Icon: Sparkles,
-    chip: 'bg-stone-100 text-stone-600',
-    icon: 'text-stone-500',
+    chip: 'bg-sunken text-muted',
+    icon: 'text-muted',
+    dot: 'bg-faint',
   };
 }

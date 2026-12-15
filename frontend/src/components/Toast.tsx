@@ -63,21 +63,26 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   return (
     <ToastContext.Provider value={value}>
       {children}
-      {/* A live region so screen readers announce toasts; errors interrupt. */}
-      <div aria-live="polite" className="fixed right-4 top-4 z-50 flex w-80 flex-col gap-2">
+      {/* A live region so screen readers announce toasts; errors interrupt.
+          On phones they sit just above the bottom nav, where the thumb already
+          is when Undo matters most; on desktop, top right out of the way. */}
+      <div
+        aria-live="polite"
+        className="fixed inset-x-3 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-50 flex flex-col-reverse gap-2 md:inset-x-auto md:bottom-auto md:right-6 md:top-6 md:w-96 md:flex-col"
+      >
         {toasts.map((toast) => (
           <div
             key={toast.id}
             role={toast.kind === 'error' ? 'alert' : 'status'}
-            className={`flex items-start justify-between gap-2 rounded-lg px-4 py-3 text-sm shadow-lg ${
-              toast.kind === 'error' ? 'bg-red-600 text-white' : 'bg-emerald-600 text-white'
+            className={`flex items-center justify-between gap-2 rounded-2xl py-2.5 pl-4 pr-2 text-sm shadow-xl ${
+              toast.kind === 'error' ? 'bg-overdue text-surface' : 'bg-inverse text-on-inverse'
             }`}
           >
             <span className="flex-1">{toast.message}</span>
             {toast.action && (
               <button
                 type="button"
-                className="shrink-0 rounded bg-white/20 px-2 py-0.5 font-semibold hover:bg-white/30"
+                className="shrink-0 rounded-full px-3 py-1 font-semibold underline-offset-2 hover:underline"
                 onClick={() => {
                   toast.action?.onClick();
                   setToasts((current) => current.filter((item) => item.id !== toast.id));
@@ -89,6 +94,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             <button
               type="button"
               aria-label="Dismiss"
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full opacity-70 hover:opacity-100"
               onClick={() => setToasts((current) => current.filter((item) => item.id !== toast.id))}
             >
               <X className="h-4 w-4" />

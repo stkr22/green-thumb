@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { AlarmClock, AlarmClockOff, Plus, Trash2 } from 'lucide-react';
+import { AlarmClock, AlarmClockOff, Check, Pencil, Plus, Trash2, X } from 'lucide-react';
 
 import {
   useCreateReminder,
@@ -10,7 +10,7 @@ import {
   useUpdateReminder,
 } from '../../api/hooks/useReminders';
 import type { ReminderStatusRead } from '../../api/types';
-import { DEFAULT_CARE_EVENTS } from '../../lib/careEvents';
+import { careEventStyle, DEFAULT_CARE_EVENTS } from '../../lib/careEvents';
 import { formatDate, formatDue } from '../../lib/dates';
 import { isSnoozed, snoozeDays } from '../../lib/reminders';
 import { type MonthWindow, paceLabel, windowLabel } from '../../lib/seasons';
@@ -28,9 +28,9 @@ const CUSTOM_EVENT = '__custom__';
 function ReminderPace({ reminder }: { reminder: ReminderStatusRead }) {
   if (reminder.window_start_month && reminder.window_end_month) {
     return (
-      <span className="text-sm text-stone-500">
+      <span className="text-sm text-muted">
         every {reminder.interval_days} days
-        <span className="text-stone-400">
+        <span className="text-faint">
           {' '}
           · in {windowLabel(reminder.window_start_month, reminder.window_end_month)}
         </span>
@@ -38,34 +38,121 @@ function ReminderPace({ reminder }: { reminder: ReminderStatusRead }) {
     );
   }
   if (reminder.paused) {
-    return <span className="text-sm text-stone-500">every {reminder.interval_days} days in season</span>;
+    return <span className="text-sm text-muted">every {reminder.interval_days} days in season</span>;
   }
   const days = snoozeDays(reminder);
   return (
-    <span className="text-sm text-stone-500">
+    <span className="text-sm text-muted">
       every {days} days
-      {days !== reminder.interval_days && <span className="text-stone-400"> · {paceLabel(reminder.season)}</span>}
+      {days !== reminder.interval_days && <span className="text-faint"> · {paceLabel(reminder.season)}</span>}
     </span>
   );
 }
 
 function ReminderDueLabel({ reminder }: { reminder: ReminderStatusRead }) {
   // "off" rather than "paused": seasonal pausing is a separate, automatic state.
-  if (!reminder.enabled) return <span className="text-sm text-stone-400">off</span>;
+  if (!reminder.enabled) return <span className="text-sm text-faint">off</span>;
   const dueAt = reminder.due_at ?? null;
   if (reminder.paused) {
     return (
-      <span className="text-sm text-stone-400">
+      <span className="text-sm text-faint">
         paused for {reminder.season}
         {dueAt && ` · resumes ${formatDate(dueAt)}`}
       </span>
     );
   }
   if (isSnoozed(reminder) && reminder.snoozed_until) {
-    return <span className="text-sm text-stone-400">snoozed until {formatDate(reminder.snoozed_until)}</span>;
+    return <span className="text-sm text-faint">snoozed until {formatDate(reminder.snoozed_until)}</span>;
   }
   const overdue = !dueAt || new Date(dueAt).getTime() <= Date.now();
-  return <span className={`text-sm ${overdue ? 'font-medium text-red-600' : 'text-stone-500'}`}>{formatDue(dueAt)}</span>;
+  return <span className={`text-sm ${overdue ? 'font-medium text-overdue' : 'text-muted'}`}>{formatDue(dueAt)}</span>;
+}
+
+/** A styled checkbox with switch semantics: on/off reads better than a ticked box. */
+function Switch({ checked, label, onChange }: { checked: boolean; label: string; onChange: (checked: boolean) => void }) {
+  return (
+    <label className="relative inline-flex h-10 shrink-0 cursor-pointer items-center px-1" title={checked ? 'On' : 'Off'}>
+      <input
+        type="checkbox"
+        role="switch"
+        aria-label={label}
+        // Transparent but full-size: the tap lands on the real checkbox.
+        className="peer absolute inset-0 z-10 h-full w-full cursor-pointer opacity-0"
+        checked={checked}
+        onChange={(event) => onChange(event.target.checked)}
+      />
+      <span className="pointer-events-none h-6 w-10 rounded-full bg-line-strong transition-colors peer-checked:bg-fern peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-fern" />
+      <span className="pointer-events-none absolute left-1.5 h-5 w-5 rounded-full bg-surface shadow transition-transform peer-checked:translate-x-4" />
+    </label>
+  );
+}
+
+/** Inline editor for how often a reminder fires; mounted only while editing, so Cancel just discards. */
+function EditReminderForm({ reminder, plantId, onDone }: { reminder: ReminderStatusRead; plantId: string; onDone: () => void }) {
+  const updateReminder = useUpdateReminder(plantId);
+  const [intervalDays, setIntervalDays] = useState(reminder.interval_days);
+  const [monthWindow, setMonthWindow] = useState<MonthWindow | null>(
+    reminder.window_start_month && reminder.window_end_month
+      ? [reminder.window_start_month, reminder.window_end_month]
+      : null,
+  );
+  const event = careEventStyle(reminder.event_type);
+
+  return (
+    <form
+      aria-label={`Edit ${reminder.event_type} reminder`}
+      className="flex flex-wrap items-end gap-2 py-3"
+      onSubmit={(formEvent) => {
+        formEvent.preventDefault();
+        // Season multipliers are left alone: they scale whatever the base interval is.
+        updateReminder.mutate(
+          {
+            id: reminder.id,
+            interval_days: intervalDays,
+            schedule_kind: monthWindow ? 'annual_window' : 'interval',
+            window_start_month: monthWindow?.[0] ?? null,
+            window_end_month: monthWindow?.[1] ?? null,
+          },
+          { onSuccess: onDone },
+        );
+      }}
+    >
+      <div className="flex w-full items-center gap-2 pb-1 sm:w-auto sm:self-center sm:pb-0">
+        <CareEventChip eventType={reminder.event_type} />
+      </div>
+      <Field label="Every (days)" size="sm">
+        {(id) => (
+          <input
+            id={id}
+            type="number"
+            min={1}
+            max={3650}
+            required
+            className="input-base w-28"
+            value={intervalDays}
+            onChange={(e) => setIntervalDays(Number(e.target.value))}
+          />
+        )}
+      </Field>
+      <MonthWindowPicker
+        value={monthWindow}
+        onChange={setMonthWindow}
+        name={`${event.label} window`}
+        startLabel="Only in"
+        endLabel="through"
+        anyLabel="Any month"
+      />
+      <div className="flex gap-1">
+        <button type="submit" className="btn-primary" disabled={updateReminder.isPending}>
+          <Check className="h-4 w-4" />
+          Save
+        </button>
+        <button type="button" aria-label="Cancel editing" className="btn-icon" onClick={onDone}>
+          <X className="h-4 w-4" />
+        </button>
+      </div>
+    </form>
+  );
 }
 
 function ReminderRow({ reminder, plantId }: { reminder: ReminderStatusRead; plantId: string }) {
@@ -75,30 +162,53 @@ function ReminderRow({ reminder, plantId }: { reminder: ReminderStatusRead; plan
   const snoozeReminder = useSnoozeReminder();
   const unsnoozeReminder = useUnsnoozeReminder();
   const { notify } = useToast();
+  const [editing, setEditing] = useState(false);
+  // The switch flips on tap rather than after the PATCH and refetch. The
+  // requested value only counts while the server still reports the value it
+  // was flipped from; once fresh data arrives, the server is the truth again.
+  const [requested, setRequested] = useState<{ enabled: boolean; from: boolean } | null>(null);
+  const enabledShown = requested && requested.from === reminder.enabled ? requested.enabled : reminder.enabled;
   const ids = { reminderId: reminder.id, plantId };
 
+  if (editing) {
+    return (
+      <li>
+        <EditReminderForm reminder={reminder} plantId={plantId} onDone={() => setEditing(false)} />
+      </li>
+    );
+  }
+
   return (
-    <li className="flex flex-wrap items-center justify-between gap-2 py-2">
-      <div className="flex flex-wrap items-center gap-2">
+    <li className={`flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-2 ${reminder.enabled ? '' : 'opacity-60'}`}>
+      <div className="flex min-w-0 flex-1 basis-60 flex-wrap items-center gap-x-3 gap-y-1">
         <CareEventChip eventType={reminder.event_type} />
         <ReminderPace reminder={reminder} />
         <ReminderDueLabel reminder={reminder} />
       </div>
-      <div className="flex items-center gap-2">
-        <label className="flex items-center gap-1 text-sm text-stone-500">
-          <input
-            type="checkbox"
-            checked={reminder.enabled}
-            onChange={(event) => updateReminder.mutate({ id: reminder.id, enabled: event.target.checked })}
-          />
-          enabled
-        </label>
+      <div className="-mr-2 flex items-center">
+        <Switch
+          checked={enabledShown}
+          label={`${reminder.event_type} reminder enabled`}
+          onChange={(enabled) => {
+            setRequested({ enabled, from: reminder.enabled });
+            updateReminder.mutate({ id: reminder.id, enabled }, { onError: () => setRequested(null) });
+          }}
+        />
+        <button
+          type="button"
+          title="Edit schedule"
+          aria-label={`Edit ${reminder.event_type} reminder`}
+          className="btn-icon"
+          onClick={() => setEditing(true)}
+        >
+          <Pencil className="h-4 w-4" />
+        </button>
         {isSnoozed(reminder) ? (
           <button
             type="button"
             title="Cancel snooze"
             aria-label={`Cancel ${reminder.event_type} snooze`}
-            className="text-stone-400 hover:text-emerald-600"
+            className="btn-icon"
             disabled={unsnoozeReminder.isPending}
             onClick={() => unsnoozeReminder.mutate(ids)}
           >
@@ -108,7 +218,8 @@ function ReminderRow({ reminder, plantId }: { reminder: ReminderStatusRead; plan
           <button
             type="button"
             title={`Snooze for ${snoozeDays(reminder)} days`}
-            className="text-stone-400 hover:text-emerald-600"
+            aria-label={`Snooze ${reminder.event_type} for ${snoozeDays(reminder)} days`}
+            className="btn-icon"
             disabled={snoozeReminder.isPending}
             onClick={() =>
               snoozeReminder.mutate(ids, {
@@ -127,7 +238,7 @@ function ReminderRow({ reminder, plantId }: { reminder: ReminderStatusRead; plan
           type="button"
           title="Delete reminder"
           aria-label={`Delete ${reminder.event_type} reminder`}
-          className="text-stone-400 hover:text-red-600"
+          className="btn-icon hover:text-overdue"
           onClick={() =>
             deleteReminder.mutate(reminder.id, {
               onSuccess: () =>
@@ -167,7 +278,7 @@ function AddReminderForm({ plantId }: { plantId: string }) {
 
   return (
     <form
-      className="flex flex-wrap items-end gap-2"
+      className="mt-2 flex flex-wrap items-end gap-2 rounded-2xl bg-canvas p-3"
       aria-label="Add reminder"
       onSubmit={(event) => {
         event.preventDefault();
@@ -245,14 +356,14 @@ export function RemindersSection({ plantId }: { plantId: string }) {
   const { data: reminders = [] } = useReminders(plantId);
 
   return (
-    <section className="card p-5" aria-labelledby="reminders-heading">
-      <h2 id="reminders-heading" className="mb-3 font-semibold">
+    <section className="card p-5 sm:p-6" aria-labelledby="reminders-heading">
+      <h2 id="reminders-heading" className="section-title mb-2">
         Reminders
       </h2>
       {reminders.length === 0 ? (
-        <p className="mb-3 text-sm text-stone-500">No reminders configured.</p>
+        <p className="mb-3 text-sm text-muted">No reminders yet. Add one below to be told when care is due.</p>
       ) : (
-        <ul className="mb-4 divide-y divide-stone-100" aria-label="Reminders">
+        <ul className="mb-2 divide-y divide-line" aria-label="Reminders">
           {reminders.map((reminder) => (
             <ReminderRow key={reminder.id} reminder={reminder} plantId={plantId} />
           ))}

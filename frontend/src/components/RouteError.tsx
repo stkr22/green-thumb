@@ -29,7 +29,7 @@ export function RouteError() {
 
   return (
     <div role="alert" className="card mx-auto mt-16 flex max-w-md flex-col items-center gap-3 p-8 text-center">
-      {notFound ? <SearchX className="h-10 w-10 text-stone-400" /> : <TriangleAlert className="h-10 w-10 text-amber-500" />}
+      {notFound ? <SearchX className="h-10 w-10 text-faint" /> : <TriangleAlert className="h-10 w-10 text-soon" />}
       <p className="font-medium">
         {notFound
           ? `This ${what} doesn't exist (any more).`
@@ -37,7 +37,7 @@ export function RouteError() {
             ? 'A new version of Green Thumb is available.'
             : `Couldn't load this ${what}.`}
       </p>
-      {!notFound && !staleBuild && error instanceof Error && <p className="text-sm text-stone-500">{error.message}</p>}
+      {!notFound && !staleBuild && error instanceof Error && <p className="text-sm text-muted">{error.message}</p>}
       <div className="flex gap-2">
         {staleBuild ? (
           <button type="button" className="btn-primary" onClick={() => window.location.reload()}>
@@ -59,7 +59,7 @@ export function RouteError() {
           )
         )}
         <Link to={handle?.backTo?.to ?? '/'} className="btn-secondary">
-          {handle?.backTo?.label ?? 'Dashboard'}
+          {handle?.backTo?.label ?? 'Today'}
         </Link>
       </div>
     </div>
@@ -71,7 +71,7 @@ export function NotFoundPage() {
     <div className="card mx-auto mt-16 flex max-w-md flex-col items-center gap-3 p-8 text-center">
       <p className="font-medium">This page doesn&apos;t exist.</p>
       <Link to="/" className="btn-secondary">
-        Dashboard
+        Back to today
       </Link>
     </div>
   );

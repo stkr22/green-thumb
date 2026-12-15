@@ -44,7 +44,7 @@ curl -s -o /dev/null -w "spa:%{http_code}\n"     localhost:5173/
 
 ## 3. Seed demo data (optional)
 
-A fresh database shows an empty dashboard. `seed_demo_data.py` (next to this
+A fresh database shows an empty Today page. `seed_demo_data.py` (next to this
 file) creates a location, three species covering the interesting cases, five
 plants and backdated watering logs, all through the real API:
 
@@ -69,7 +69,7 @@ const browser = await chromium.launch();
 const page = await browser.newPage({ viewport: { width: 1280, height: 950 } });
 await page.goto('http://localhost:8000/auth/dev-login');   // sets the session cookie
 await page.goto('http://localhost:5173/');
-await page.waitForSelector('text=Dashboard');
+await page.waitForSelector('nav >> text=Today');
 await page.screenshot({ path: '/tmp/dashboard.png', fullPage: true });
 await browser.close();
 ```
