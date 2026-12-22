@@ -3,15 +3,17 @@
 import uuid
 
 import httpx
+from sqlmodel.ext.asyncio.session import AsyncSession
 
 from greenthumb.auth.session import (
     SESSION_COOKIE_NAME,
     create_flow_token,
-    create_session_token,
+    create_token,
     verify_flow_token,
-    verify_session_token,
+    verify_token,
 )
-from greenthumb.models import User
+from greenthumb.auth.store import issue_api_token
+from greenthumb.models import AuthKind, User
 
 
 async def test_me_requires_authentication(anon_client: httpx.AsyncClient):
@@ -32,8 +34,8 @@ async def test_me_rejects_flow_token_as_session(anon_client: httpx.AsyncClient):
     assert response.status_code == 401
 
 
-async def test_me_rejects_unknown_user(anon_client: httpx.AsyncClient):
-    anon_client.cookies.set(SESSION_COOKIE_NAME, create_session_token(uuid.uuid4()))
+async def test_me_rejects_unknown_session(anon_client: httpx.AsyncClient):
+    anon_client.cookies.set(SESSION_COOKIE_NAME, create_token(uuid.uuid4(), AuthKind.BROWSER))
     response = await anon_client.get("/auth/me")
     assert response.status_code == 401
 
@@ -60,8 +62,9 @@ def test_flow_token_roundtrip():
 
 
 def test_tokens_are_not_interchangeable():
-    assert verify_session_token(create_flow_token("s", "n", "v")) is None
-    assert verify_flow_token(create_session_token(uuid.uuid4())) is None
+    assert verify_token(create_flow_token("s", "n", "v"), AuthKind.BROWSER) is None
+    assert verify_flow_token(create_token(uuid.uuid4(), AuthKind.BROWSER)) is None
+    assert verify_token(create_token(uuid.uuid4(), AuthKind.API), AuthKind.BROWSER) is None
 
 
 async def test_cookie_write_without_csrf_header_is_rejected(client: httpx.AsyncClient):
@@ -73,8 +76,8 @@ async def test_cookie_write_without_csrf_header_is_rejected(client: httpx.AsyncC
     assert (await client.get("/api/v1/locations")).status_code == 200  # reads stay open
 
 
-async def test_bearer_write_needs_no_csrf_header(anon_client: httpx.AsyncClient, user: User):
-    token = create_session_token(user.id)
+async def test_bearer_write_needs_no_csrf_header(anon_client: httpx.AsyncClient, session: AsyncSession, user: User):
+    token = await issue_api_token(session, user.id, "script")
     response = await anon_client.post(
         "/api/v1/locations", json={"name": "Scripted"}, headers={"Authorization": f"Bearer {token}"}
     )

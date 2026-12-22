@@ -55,7 +55,8 @@ process and the database to a networked store.
 - `models/` — SQLModel table models. Tag lists and free-form dicts are `JSON`
   columns; timestamps use `models.base.UTCDateTime`, so reads are UTC-aware.
 - `schemas/` — Pydantic/SQLModel request & response models.
-- `auth/` — OIDC client, signed-cookie sessions, and the `get_current_user`
+- `auth/` — OIDC client, signed tokens (`session.py`), the revocable record of
+  issued sessions and API tokens (`store.py`), and the `get_current_user`
   dependency.
 - `api/v1/` — one router module per domain; handlers stay thin.
 - `services/` — business logic: `ntfy`, care-log queries (`care`), and
@@ -68,8 +69,15 @@ Route handlers are intentionally thin; anything non-trivial lives in `services/`
 ## Authentication
 
 The backend implements the full OIDC authorization-code flow with PKCE itself
-(no auth sidecar). Sessions are **stateless signed cookies** — an HS256 JWT
-signed with `SESSION_SECRET_KEY` — so there is no server-side session store.
+(no auth sidecar). Every browser session and API token has a row in
+`auth_sessions`. The credential itself is an HS256 JWT signed with
+`SESSION_SECRET_KEY` that names the row and its kind, nothing more: the row
+decides whether it is valid and when it expires, so deleting the row revokes
+that one credential. Rotating the key still invalidates all of them.
+
+Browser sessions are accepted only from the cookie and API tokens only from
+`Authorization: Bearer`. API tokens get `403` on the endpoints that list, revoke
+or mint credentials, so a leaked token can't create its own replacement.
 
 **CSRF:** cookie-authenticated `POST`/`PUT`/`PATCH`/`DELETE` requests must carry
 an `X-Requested-With` header (any value), or they get `403`. The SPA's fetch
@@ -85,12 +93,12 @@ requests are exempt.
 2. `GET /auth/callback` — validates `state` against the flow cookie, exchanges
    the code at the token endpoint (POST auth + PKCE), verifies the ID token
    against Zitadel's JWKS (issuer, audience, nonce), upserts the user (keyed by
-   the OIDC `sub`), sets the session cookie, and redirects to `FRONTEND_URL`.
+   the OIDC `sub`), records the session, sets its cookie, and redirects to `FRONTEND_URL`.
    Email/name fall back to the userinfo endpoint when absent from the ID token.
-3. `GET /auth/logout` — clears the session cookie and redirects to Zitadel's
+3. `GET /auth/logout` — revokes the session, clears its cookie and redirects to Zitadel's
    end-session endpoint.
-4. Protected routes depend on `get_current_user`, which validates the session
-   cookie and loads the `User`. Missing/invalid → `401`, which makes the SPA
+4. Protected routes depend on `get_current_user`, which looks up the live
+   session or API token and loads its `User`. Missing/invalid/revoked → `401`, which makes the SPA
    redirect to `/auth/login`.
 
 OIDC discovery and JWKS are fetched from the issuer and cached (1h). There is a
@@ -196,10 +204,13 @@ Inline BLOBs still grow the database file — see
 
 ## Data model
 
-Six tables, all with UUID primary keys and UTC timestamps:
+The main tables, all with UUID primary keys and UTC timestamps:
 
 - **users** — `oidc_sub` (unique identity), `email`, `display_name`,
   `ntfy_enabled`, `ntfy_topic_override`.
+- **auth_sessions** — `user_id` → users (`CASCADE`), `kind` (`browser` | `api`),
+  `label`, `created_at`, `last_used_at` (hourly precision), `expires_at`. Holds no
+  token, so a leaked backup can't be used to sign in.
 - **locations** — `name`, `description`, `created_by` → users.
 - **plants** — `name`, `species_name`, `scientific_name`, `location_id` →
   locations (`SET NULL` on delete), `notes`, `tags` (string list),
@@ -234,16 +245,19 @@ forward reference to a table created later).
 
 ## API reference
 
-All `/api/v1/*` and `/auth/me` routes require a valid session cookie.
+All `/api/v1/*` and `/auth/me` routes require a valid session cookie or API token.
 
 **Auth** (`/auth`)
 | Method | Path | Purpose |
 | --- | --- | --- |
 | GET | `/auth/login` | Start OIDC login |
 | GET | `/auth/callback` | OIDC redirect target |
-| GET | `/auth/logout` | Clear session, end-session redirect |
+| GET | `/auth/logout` | Revoke session, end-session redirect |
 | GET | `/auth/me` | Current user profile + ntfy settings |
 | PATCH | `/auth/me` | Update `ntfy_enabled`, `ntfy_topic_override` |
+| GET | `/auth/sessions` | Own signed-in browsers and API tokens (browser session only) |
+| DELETE | `/auth/sessions/{id}` | Revoke one of them (browser session only) |
+| POST | `/auth/api-token` | Mint a named API token (browser session only) |
 | GET | `/auth/dev-login` | Local-only bypass (404 unless `DEV_AUTH_BYPASS`) |
 
 **Locations** (`/api/v1`)

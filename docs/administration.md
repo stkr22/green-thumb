@@ -19,7 +19,7 @@ points at a different file; set it empty to read none (the e2e backend does).
 | `OIDC_CLIENT_ID` | yes¹ | — | Zitadel application client ID |
 | `OIDC_CLIENT_SECRET` | yes¹ | — | Zitadel application client secret |
 | `OIDC_REDIRECT_URI` | yes¹ | — | Must match the app registration, e.g. `https://plants.example.com/auth/callback` |
-| `SESSION_SECRET_KEY` | **yes** | — | Random secret (at least 32 characters) used to sign session cookies (HS256); the app refuses to start without it. Generate with `openssl rand -hex 32` |
+| `SESSION_SECRET_KEY` | **yes** | — | Random secret (at least 32 characters) used to sign session cookies and API tokens (HS256); the app refuses to start without it. Generate with `openssl rand -hex 32` |
 | `SESSION_COOKIE_SECURE` | no | `true` | Set `false` only for plain-HTTP local dev |
 | `SESSION_MAX_AGE_SECONDS` | no | `604800` (7 days) | Session cookie lifetime |
 | `FRONTEND_URL` | yes | `http://localhost:5173` | Where login/logout redirect back to |
@@ -208,6 +208,19 @@ rolling out:
 API timestamps now always carry their UTC offset (`…Z`). The web app needs no
 changes; check any external client that parsed them as naive local times.
 
+### Upgrading to 2.0
+
+Sessions and API tokens are now recorded in the database so each can be revoked.
+Credentials issued before the upgrade have no record and stop working:
+
+- **Every API token must be re-issued.** Integrations get `401` until they have a
+  new one (see [API tokens](#api-tokens-headless-access)).
+- **Everyone signs in once more.**
+- **`POST /auth/api-token` needs a JSON body with a `name`** and a browser session.
+  API tokens can no longer mint further tokens.
+- **Session cookies are no longer accepted as `Authorization: Bearer`** tokens;
+  use an API token.
+
 ## Monitoring & health
 
 | Endpoint | Meaning |
@@ -228,7 +241,12 @@ notifications sent).
   per-user data isolation — **every authenticated user can see and edit all
   data.** Control access by controlling who is allowed into the Zitadel
   application (e.g. via Zitadel project authorizations/roles).
-- **Removing a user** — revoke their access in Zitadel. To also delete their
+- **Removing a user** — revoke their access in Zitadel, which is only consulted at
+  login, then end the sessions and API tokens they already have:
+  ```bash
+  sqlite3 /data/greenthumb.db "DELETE FROM auth_sessions WHERE user_id = (SELECT id FROM users WHERE email = 'user@example.com');"
+  ```
+  To also delete their
   record, remove the row from the `users` table directly (there is no API for
   it). Note that `locations`, `plants`, `care_logs` and `reminders` reference
   `users.id` via foreign keys, so historical rows they created will block a
@@ -236,8 +254,13 @@ notifications sent).
 
 ## Security notes
 
+- **Lost device or leaked API token:** its owner revokes that one entry under
+  **Profile → Signed-in devices** or **Profile → API tokens**. For a lost device,
+  also end its session in Zitadel: while that is active, the browser can sign
+  straight back in. Its push notifications also keep arriving, because they belong
+  to the user; delete that device's row from `push_subscriptions` to stop them.
 - **Rotate `SESSION_SECRET_KEY`** if it may have leaked — doing so invalidates
-  all existing sessions (everyone re-logs in).
+  all existing sessions and API tokens (everyone re-logs in).
 - **Rotate the OIDC client secret** in Zitadel if it may have been exposed, and
   update the `green-thumb-backend` secret.
 - **Keep `SESSION_COOKIE_SECURE=true`** in production (the default). It's only
@@ -261,20 +284,22 @@ since either means a real deployment.
 ### API tokens (headless access)
 
 For scripts or agents that call the API without a browser, mint a long-lived
-bearer token. The easy path: sign in and use **Profile → API token → Generate
-token** (`POST /auth/api-token`), then copy it — it's shown only once.
+bearer token. The easy path: sign in and use **Profile → API tokens**, name
+the token and choose **Generate token** (`POST /auth/api-token`), then copy it —
+it's shown only once.
 
 From a shell (no browser), mint one for an existing user instead:
 
 ```bash
-uv run python scripts/mint_api_token.py user@example.com
+uv run python scripts/mint_api_token.py user@example.com "Home Assistant"
 ```
 
-Either way, send the token as `Authorization: Bearer <token>`; it authenticates
-exactly like a session cookie, minus the `X-Requested-With` header that
-cookie-authenticated writes need (the CSRF check; see docs/architecture.md). Tokens are stateless signed JWTs (90-day life),
-so an individual token **cannot** be revoked — rotate `SESSION_SECRET_KEY` to
-invalidate every token and session at once. The user must already exist (log in
+Either way, send the token as `Authorization: Bearer <token>`. It has the same
+access as a signed-in browser, except that it can't manage sessions or tokens, and
+it doesn't need the `X-Requested-With` header that cookie-authenticated writes do
+(the CSRF check; see [architecture.md](architecture.md#authentication)). Tokens
+last 90 days and can be revoked one at a time on **Profile**; rotating
+`SESSION_SECRET_KEY` invalidates every token and session at once. The user must already exist (log in
 via Zitadel, or the dev-login bypass, once first).
 
 ## Troubleshooting

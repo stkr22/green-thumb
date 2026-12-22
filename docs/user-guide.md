@@ -15,8 +15,16 @@ to your organisation's Zitadel login page; after signing in you land on
 created automatically on first login.
 
 To sign out, use **Sign out** on the **Profile** page (or the sign-out icon
-under your name at the bottom of the sidebar on a larger screen). This clears
-your session and returns you to the login page.
+under your name at the bottom of the sidebar on a larger screen). This ends
+your session on that device and returns you to the login page.
+
+**Signed-in devices** on the **Profile** page lists every browser and installed
+app signed in to your account. Choose **Revoke** to sign one out without affecting
+the others. If a device is lost, also end its session with your sign-in provider;
+otherwise it may be able to sign in again without a password.
+
+**API tokens**, below it, are for scripts. Each has a name and can be revoked on
+its own.
 
 ## Finding your way around
 

@@ -9,6 +9,7 @@ import { queryOptions, type QueryClient } from '@tanstack/react-query';
 
 import { api, ApiError } from './client';
 import type {
+  AuthSessionRead,
   CareLogRead,
   DashboardSummary,
   LocationRead,
@@ -111,6 +112,11 @@ export const meQuery = queryOptions({
   retry: false,
   // App renders its own sign-in screen when this fails.
   meta: { routeError: true },
+});
+
+export const authSessionsQuery = queryOptions({
+  queryKey: ['auth-sessions'] as const,
+  queryFn: () => api<AuthSessionRead[]>('/auth/sessions'),
 });
 
 // The hemisphere and preset table only change on redeploy, and the season only

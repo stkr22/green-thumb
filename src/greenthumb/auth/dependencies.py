@@ -5,9 +5,10 @@ from typing import Annotated
 from fastapi import Depends, HTTPException, Request, status
 from sqlmodel.ext.asyncio.session import AsyncSession
 
-from greenthumb.auth.session import SESSION_COOKIE_NAME, verify_session_token
+from greenthumb.auth.session import SESSION_COOKIE_NAME
+from greenthumb.auth.store import authenticate
 from greenthumb.db import get_db
-from greenthumb.models import User
+from greenthumb.models import AuthKind, AuthSession, User
 
 SessionDep = Annotated[AsyncSession, Depends(get_db)]
 
@@ -29,20 +30,42 @@ def _bearer_token(request: Request) -> str | None:
     return header.removeprefix("Bearer ") if header.startswith("Bearer ") else None
 
 
-async def get_current_user(request: Request, session: SessionDep) -> User:
-    """Resolve the current user from the session cookie or a Bearer token; 401 when absent or invalid."""
+async def get_auth_session(request: Request, session: SessionDep) -> AuthSession:
+    """Resolve the session cookie or Bearer API token to its live record; 401 when absent, invalid or revoked."""
     cookie = request.cookies.get(SESSION_COOKIE_NAME)
     token = cookie or _bearer_token(request)
     if not token:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Not authenticated")
     if cookie and request.method in _UNSAFE_METHODS and CSRF_HEADER not in request.headers:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=f"Missing {CSRF_HEADER} header")
-    user_id = verify_session_token(token)
-    if user_id is None:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Session expired or invalid")
-    user = await session.get(User, user_id)
+    auth_session = await authenticate(session, token, AuthKind.BROWSER if cookie else AuthKind.API)
+    if auth_session is None:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Session expired, revoked or invalid")
+    return auth_session
+
+
+CurrentAuth = Annotated[AuthSession, Depends(get_auth_session)]
+
+
+async def get_browser_session(auth_session: CurrentAuth) -> AuthSession:
+    """Allow only signed-in browsers.
+
+    Managing credentials is off limits to API tokens: a leaked one could
+    otherwise mint its own replacement and survive being revoked.
+    """
+    if auth_session.kind != AuthKind.BROWSER:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="API tokens cannot manage credentials")
+    return auth_session
+
+
+BrowserSession = Annotated[AuthSession, Depends(get_browser_session)]
+
+
+async def get_current_user(auth_session: CurrentAuth, session: SessionDep) -> User:
+    """Load the user behind the current session or API token."""
+    user = await session.get(User, auth_session.user_id)
     if user is None:
-        # The cookie outlived the user record (e.g. database reset).
+        # Deleting a user cascades to their sessions, so only a race gets here.
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Unknown user")
     return user
 
