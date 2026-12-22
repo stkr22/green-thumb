@@ -35,10 +35,12 @@ from greenthumb.schemas.species import (
     SpeciesRead,
     SpeciesUpdate,
 )
-from greenthumb.schemas.user import ApiTokenRead, UserRead, UserUpdate
+from greenthumb.schemas.user import ApiTokenCreate, ApiTokenRead, AuthSessionRead, UserRead, UserUpdate
 
 __all__ = [
+    "ApiTokenCreate",
     "ApiTokenRead",
+    "AuthSessionRead",
     "CareLogCreate",
     "CareLogRead",
     "CoverPhotoUpdate",

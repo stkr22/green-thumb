@@ -57,6 +57,13 @@ spec:
           env:
             - name: DATABASE_URL
               value: {{ .Values.backend.databaseUrl | quote }}
+            {{- /* Omitted when empty: env beats envFrom, so rendering a default would
+                   override a value still set in the Secret. int64 because Helm reads
+                   large numbers as floats and would print 2.592e+06. */}}
+            {{- with .Values.backend.sessionMaxAgeSeconds }}
+            - name: SESSION_MAX_AGE_SECONDS
+              value: {{ . | int64 | quote }}
+            {{- end }}
           envFrom:
             # OIDC_*, SESSION_SECRET_KEY, NTFY_*, FRONTEND_URL.
             - secretRef:

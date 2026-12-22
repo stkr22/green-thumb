@@ -2,8 +2,12 @@
 
 import uuid
 from datetime import datetime
+from typing import Annotated
 
+from pydantic import StringConstraints
 from sqlmodel import Field, SQLModel
+
+from greenthumb.models import AuthKind
 
 
 class UserRead(SQLModel):
@@ -25,6 +29,26 @@ class UserUpdate(SQLModel):
     # IntegrityError. Nullable columns keep `| None` so null clears them.
     ntfy_enabled: bool = Field(default=None)
     ntfy_topic_override: str | None = None
+
+
+class AuthSessionRead(SQLModel):
+    """A signed-in browser or an API token."""
+
+    id: uuid.UUID
+    kind: AuthKind
+    label: str
+    created_at: datetime
+    last_used_at: datetime | None
+    expires_at: datetime
+    # The browser making this request.
+    current: bool
+
+
+class ApiTokenCreate(SQLModel):
+    """Request for a new API token."""
+
+    # Required: a list of anonymous tokens would leave you guessing which to revoke.
+    name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]
 
 
 class ApiTokenRead(SQLModel):

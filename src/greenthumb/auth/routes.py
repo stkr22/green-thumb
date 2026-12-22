@@ -6,29 +6,51 @@ the OIDC redirect URI points here.
 
 import logging
 import secrets
+import uuid
 
-from fastapi import APIRouter, HTTPException, Request, status
+from fastapi import APIRouter, HTTPException, Request, Response, status
 from fastapi.responses import RedirectResponse
 from sqlmodel import select
+from sqlmodel.ext.asyncio.session import AsyncSession
 
-from greenthumb.auth.dependencies import CurrentUser, SessionDep
+from greenthumb.auth import store
+from greenthumb.auth.dependencies import BrowserSession, CurrentAuth, CurrentUser, SessionDep
 from greenthumb.auth.oidc import OIDCError, generate_pkce_pair, get_oidc_client
 from greenthumb.auth.session import (
     FLOW_COOKIE_NAME,
     FLOW_TOKEN_MAX_AGE_SECONDS,
     SESSION_COOKIE_NAME,
-    create_api_token,
     create_flow_token,
-    create_session_token,
     verify_flow_token,
 )
 from greenthumb.config import get_settings
-from greenthumb.models import User
-from greenthumb.schemas import ApiTokenRead, UserRead, UserUpdate
+from greenthumb.models import AuthKind, User
+from greenthumb.schemas import ApiTokenCreate, ApiTokenRead, AuthSessionRead, UserRead, UserUpdate
 
 logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/auth", tags=["auth"])
+
+
+def _set_session_cookie(response: Response, token: str, max_age_seconds: int) -> None:
+    response.set_cookie(
+        SESSION_COOKIE_NAME,
+        token,
+        max_age=max_age_seconds,
+        httponly=True,
+        secure=get_settings().SESSION_COOKIE_SECURE,
+        samesite="lax",
+        path="/",
+    )
+
+
+async def _start_session(request: Request, response: Response, session: AsyncSession, user: User) -> None:
+    """Sign the browser in, replacing the session it may already hold."""
+    # Overwriting the cookie would leave the old session valid but unreachable,
+    # and listed as a second device.
+    await store.revoke_browser_token(session, request.cookies.get(SESSION_COOKIE_NAME))
+    token = await store.issue_browser_session(session, user.id, request.headers.get("User-Agent", ""))
+    _set_session_cookie(response, token, get_settings().SESSION_MAX_AGE_SECONDS)
 
 
 @router.get("/login")
@@ -59,7 +81,7 @@ DEV_AUTH_SUB = "demo|local"
 
 
 @router.get("/dev-login")
-async def dev_login(session: SessionDep) -> RedirectResponse:
+async def dev_login(request: Request, session: SessionDep) -> RedirectResponse:
     """Local-only: provision a demo user and set a session cookie, bypassing OIDC.
 
     Guarded by DEV_AUTH_BYPASS; returns 404 when disabled so the route is inert
@@ -78,15 +100,7 @@ async def dev_login(session: SessionDep) -> RedirectResponse:
         await session.refresh(user)
 
     response = RedirectResponse(settings.FRONTEND_URL, status_code=status.HTTP_302_FOUND)
-    response.set_cookie(
-        SESSION_COOKIE_NAME,
-        create_session_token(user.id),
-        max_age=settings.SESSION_MAX_AGE_SECONDS,
-        httponly=True,
-        secure=settings.SESSION_COOKIE_SECURE,
-        samesite="lax",
-        path="/",
-    )
+    await _start_session(request, response, session, user)
     return response
 
 
@@ -144,30 +158,33 @@ async def callback(request: Request, session: SessionDep) -> RedirectResponse:
     await session.refresh(user)
 
     response = RedirectResponse(settings.FRONTEND_URL, status_code=status.HTTP_302_FOUND)
-    response.set_cookie(
-        SESSION_COOKIE_NAME,
-        create_session_token(user.id),
-        max_age=settings.SESSION_MAX_AGE_SECONDS,
-        httponly=True,
-        secure=settings.SESSION_COOKIE_SECURE,
-        samesite="lax",
-        path="/",
-    )
+    await _start_session(request, response, session, user)
     response.delete_cookie(FLOW_COOKIE_NAME, path="/auth")
     return response
 
 
 @router.get("/logout")
-async def logout() -> RedirectResponse:
-    """Clear the session cookie and send the browser to Zitadel's end-session endpoint."""
+async def logout(request: Request, session: SessionDep) -> RedirectResponse:
+    """Revoke the session, clear its cookie and send the browser to Zitadel's end-session endpoint."""
+    await store.revoke_browser_token(session, request.cookies.get(SESSION_COOKIE_NAME))
     response = RedirectResponse(await get_oidc_client().build_end_session_url(), status_code=status.HTTP_302_FOUND)
     response.delete_cookie(SESSION_COOKIE_NAME, path="/")
     return response
 
 
 @router.get("/me", response_model=UserRead)
-async def read_me(current_user: CurrentUser) -> User:
-    """Return the current user's profile and notification preferences."""
+async def read_me(
+    request: Request, response: Response, current_user: CurrentUser, current: CurrentAuth, session: SessionDep
+) -> User:
+    """Return the current user's profile and notification preferences, and keep a browser in use signed in.
+
+    The web app calls this on every load. Renewing in the auth dependency instead
+    would lose the new cookie on routes that return their own Response (photos).
+    """
+    if current.kind == AuthKind.BROWSER:
+        max_age_seconds = await store.renew(session, current)
+        if max_age_seconds is not None:
+            _set_session_cookie(response, request.cookies[SESSION_COOKIE_NAME], max_age_seconds)
     return current_user
 
 
@@ -183,11 +200,24 @@ async def update_me(payload: UserUpdate, current_user: CurrentUser, session: Ses
     return current_user
 
 
-@router.post("/api-token", response_model=ApiTokenRead, status_code=status.HTTP_201_CREATED)
-async def mint_api_token(current_user: CurrentUser) -> ApiTokenRead:
-    """Mint a long-lived bearer token for headless API access by the current user.
+@router.get("/sessions", response_model=list[AuthSessionRead])
+async def list_auth_sessions(current: BrowserSession, session: SessionDep) -> list[AuthSessionRead]:
+    """List the current user's signed-in browsers and API tokens."""
+    rows = await store.list_sessions(session, current.user_id)
+    return [AuthSessionRead.model_validate(row, update={"current": row.id == current.id}) for row in rows]
 
-    Stateless and shown only once — the server keeps no copy. Rotate
-    SESSION_SECRET_KEY to revoke (invalidates all tokens and sessions).
+
+@router.delete("/sessions/{session_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def revoke_auth_session(session_id: uuid.UUID, current: BrowserSession, session: SessionDep) -> None:
+    """Revoke one of the current user's sessions or API tokens."""
+    if not await store.revoke(session, current.user_id, session_id):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Session not found")
+
+
+@router.post("/api-token", response_model=ApiTokenRead, status_code=status.HTTP_201_CREATED)
+async def mint_api_token(payload: ApiTokenCreate, current: BrowserSession, session: SessionDep) -> ApiTokenRead:
+    """Mint a 90-day bearer token for headless API access by the current user.
+
+    Shown only once. Revoke it through DELETE /auth/sessions/{id}.
     """
-    return ApiTokenRead(token=create_api_token(current_user.id))
+    return ApiTokenRead(token=await store.issue_api_token(session, current.user_id, payload.name))

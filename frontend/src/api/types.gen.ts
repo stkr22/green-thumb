@@ -77,7 +77,7 @@ export interface paths {
         };
         /**
          * Logout
-         * @description Clear the session cookie and send the browser to Zitadel's end-session endpoint.
+         * @description Revoke the session, clear its cookie and send the browser to Zitadel's end-session endpoint.
          */
         get: operations["logout_auth_logout_get"];
         put?: never;
@@ -97,7 +97,10 @@ export interface paths {
         };
         /**
          * Read Me
-         * @description Return the current user's profile and notification preferences.
+         * @description Return the current user's profile and notification preferences, and keep a browser in use signed in.
+         *
+         *     The web app calls this on every load. Renewing in the auth dependency instead
+         *     would lose the new cookie on routes that return their own Response (photos).
          */
         get: operations["read_me_auth_me_get"];
         put?: never;
@@ -112,6 +115,46 @@ export interface paths {
         patch: operations["update_me_auth_me_patch"];
         trace?: never;
     };
+    "/auth/sessions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Auth Sessions
+         * @description List the current user's signed-in browsers and API tokens.
+         */
+        get: operations["list_auth_sessions_auth_sessions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/sessions/{session_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Revoke Auth Session
+         * @description Revoke one of the current user's sessions or API tokens.
+         */
+        delete: operations["revoke_auth_session_auth_sessions__session_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/auth/api-token": {
         parameters: {
             query?: never;
@@ -123,10 +166,9 @@ export interface paths {
         put?: never;
         /**
          * Mint Api Token
-         * @description Mint a long-lived bearer token for headless API access by the current user.
+         * @description Mint a 90-day bearer token for headless API access by the current user.
          *
-         *     Stateless and shown only once — the server keeps no copy. Rotate
-         *     SESSION_SECRET_KEY to revoke (invalidates all tokens and sessions).
+         *     Shown only once. Revoke it through DELETE /auth/sessions/{id}.
          */
         post: operations["mint_api_token_auth_api_token_post"];
         delete?: never;
@@ -670,6 +712,14 @@ export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
         /**
+         * ApiTokenCreate
+         * @description Request for a new API token.
+         */
+        ApiTokenCreate: {
+            /** Name */
+            name: string;
+        };
+        /**
          * ApiTokenRead
          * @description A freshly minted API token. Shown once; the server keeps no copy.
          */
@@ -677,9 +727,46 @@ export interface components {
             /** Token */
             token: string;
         };
+        /**
+         * AuthKind
+         * @description What a credential is for; also decides how it may be presented.
+         * @enum {string}
+         */
+        AuthKind: "browser" | "api";
+        /**
+         * AuthSessionRead
+         * @description A signed-in browser or an API token.
+         */
+        AuthSessionRead: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            kind: components["schemas"]["AuthKind"];
+            /** Label */
+            label: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Last Used At */
+            last_used_at: string | null;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /** Current */
+            current: boolean;
+        };
         /** Body_upload_photo_api_v1_plants__plant_id__photos_post */
         Body_upload_photo_api_v1_plants__plant_id__photos_post: {
-            /** File */
+            /**
+             * File
+             * Format: binary
+             */
             file: string;
         };
         /**
@@ -1765,7 +1852,7 @@ export interface operations {
             };
         };
     };
-    mint_api_token_auth_api_token_post: {
+    list_auth_sessions_auth_sessions_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -1775,12 +1862,74 @@ export interface operations {
         requestBody?: never;
         responses: {
             /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuthSessionRead"][];
+                };
+            };
+        };
+    };
+    revoke_auth_session_auth_sessions__session_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    mint_api_token_auth_api_token_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApiTokenCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
             201: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": components["schemas"]["ApiTokenRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

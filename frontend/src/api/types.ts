@@ -5,7 +5,9 @@ import type { components } from './types.gen';
 
 export type UserRead = components['schemas']['UserRead'];
 export type UserUpdate = components['schemas']['UserUpdate'];
+export type ApiTokenCreate = components['schemas']['ApiTokenCreate'];
 export type ApiTokenRead = components['schemas']['ApiTokenRead'];
+export type AuthSessionRead = components['schemas']['AuthSessionRead'];
 export type LocationRead = components['schemas']['LocationRead'];
 export type LocationCreate = components['schemas']['LocationCreate'];
 export type LocationUpdate = components['schemas']['LocationUpdate'];

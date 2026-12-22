@@ -1,4 +1,4 @@
-import { expect, test } from './fixtures';
+import { expect, stamp, test } from './fixtures';
 
 // Headless Chromium has no push service and the Vite dev server registers no
 // service worker, so stand in for both: a fake PushManager that remembers its
@@ -58,4 +58,47 @@ test('the ntfy topic override is saved and shown after a reload', async ({ page 
   await expect(page.getByLabel('ntfy topic override')).toHaveValue('my-e2e-topic');
   await page.getByLabel('ntfy topic override').fill('');
   await page.getByRole('button', { name: 'Save', exact: true }).click();
+});
+
+test('a revoked device is signed out while this one stays signed in', async ({ page, browser }) => {
+  // Its own user agent, so the list can tell it from this browser.
+  const other = await browser.newContext({
+    storageState: { cookies: [], origins: [] },
+    userAgent: 'Mozilla/5.0 (X11; Linux x86_64; rv:140.0) Gecko/20100101 Firefox/140.0',
+  });
+  await other.request.get('/auth/dev-login');
+  expect((await other.request.get('/auth/me')).status()).toBe(200);
+
+  await page.goto('/profile');
+  const devices = page.getByRole('list', { name: 'Signed-in devices' });
+  await expect(devices.getByText('This device')).toBeVisible();
+  await devices.getByRole('button', { name: 'Revoke Firefox on Linux' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Revoke', exact: true }).click();
+  await expect(page.getByText('Firefox on Linux revoked')).toBeVisible();
+  await expect(devices.getByRole('button', { name: 'Revoke Firefox on Linux' })).toHaveCount(0);
+
+  expect((await other.request.get('/auth/me')).status()).toBe(401);
+  expect((await page.request.get('/auth/me')).status()).toBe(200);
+  await other.close();
+});
+
+test('an API token can be created, used and revoked', async ({ page, playwright, baseURL }) => {
+  const name = `script-${stamp()}`;
+  await page.goto('/profile');
+  await page.getByLabel('Token name').fill(name);
+  await page.getByRole('button', { name: 'Generate token' }).click();
+  const token = await page.getByLabel('New API token').inputValue();
+
+  const script = await playwright.request.newContext({
+    baseURL,
+    storageState: { cookies: [], origins: [] },
+    extraHTTPHeaders: { Authorization: `Bearer ${token}` },
+  });
+  expect((await script.get('/api/v1/plants')).status()).toBe(200);
+
+  await page.getByRole('button', { name: `Revoke ${name}` }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Revoke', exact: true }).click();
+  await expect(page.getByText(`${name} revoked`)).toBeVisible();
+  expect((await script.get('/api/v1/plants')).status()).toBe(401);
+  await script.dispose();
 });

@@ -26,7 +26,8 @@ from sqlmodel import SQLModel
 from sqlmodel.ext.asyncio.session import AsyncSession
 
 from greenthumb.auth.dependencies import CSRF_HEADER
-from greenthumb.auth.session import SESSION_COOKIE_NAME, create_session_token
+from greenthumb.auth.session import SESSION_COOKIE_NAME
+from greenthumb.auth.store import issue_browser_session
 from greenthumb.db import get_db
 from greenthumb.main import app
 from greenthumb.models import CareLog, Plant, User
@@ -80,7 +81,7 @@ async def client(session: AsyncSession, user: User) -> AsyncGenerator[httpx.Asyn
     # The SPA sends the CSRF header on every request; so does this client.
     headers = {CSRF_HEADER: "greenthumb"}
     async with httpx.AsyncClient(transport=transport, base_url="http://test", headers=headers) as api_client:
-        api_client.cookies.set(SESSION_COOKIE_NAME, create_session_token(user.id))
+        api_client.cookies.set(SESSION_COOKIE_NAME, await issue_browser_session(session, user.id))
         yield api_client
     app.dependency_overrides.clear()
 

@@ -14,6 +14,12 @@ def test_session_secret_is_required(monkeypatch: pytest.MonkeyPatch):
         Settings(_env_file=None)
 
 
+@pytest.mark.parametrize("seconds", [0, 60 * 60 * 24 * 181])
+def test_session_lifetime_outside_bounds_is_rejected(seconds: int):
+    with pytest.raises(ValidationError):
+        Settings(SESSION_SECRET_KEY=KEY, SESSION_MAX_AGE_SECONDS=seconds)
+
+
 def test_short_session_secret_is_rejected():
     with pytest.raises(ValidationError):
         Settings(SESSION_SECRET_KEY="too-short")

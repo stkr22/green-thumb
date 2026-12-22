@@ -4,11 +4,20 @@ import { BellRing, ChevronRight, Copy, LogOut, MapPin, Send, Smartphone, Sprout 
 
 import { logoutUrl } from '../api/client';
 
-import { useMe, useMintApiToken, useTestNotification, useUpdateMe } from '../api/hooks/useProfile';
+import {
+  useAuthSessions,
+  useMe,
+  useMintApiToken,
+  useRevokeAuthSession,
+  useTestNotification,
+  useUpdateMe,
+} from '../api/hooks/useProfile';
 import { useDevicePush, usePushPublicKey, useSubscribePush, useUnsubscribePush } from '../api/hooks/usePush';
-import type { UserRead } from '../api/types';
+import type { AuthSessionRead, UserRead } from '../api/types';
+import { useConfirm } from '../components/Confirm';
 import { Field } from '../components/Field';
 import { useToast } from '../components/Toast';
+import { formatDate, formatDaysAgo } from '../lib/dates';
 import { PushPermissionError, pushSupported } from '../lib/push';
 
 function DevicePushToggle({ vapidKey }: { vapidKey: string }) {
@@ -114,13 +123,151 @@ function TopicOverrideForm({ me }: { me: UserRead }) {
   );
 }
 
+function SessionList({ label, sessions, revokeHint }: { label: string; sessions: AuthSessionRead[]; revokeHint: string }) {
+  const revoke = useRevokeAuthSession();
+  const confirm = useConfirm();
+  const { notify } = useToast();
+
+  return (
+    <ul aria-label={label} className="divide-y divide-line">
+      {sessions.map((session) => (
+        <li key={session.id} className="flex items-center gap-3 py-3">
+          <div className="min-w-0 flex-1">
+            <p className="font-semibold break-words">{session.label}</p>
+            <p className="text-sm text-muted">
+              Last used {formatDaysAgo(session.last_used_at)} · Expires {formatDate(session.expires_at)}
+            </p>
+          </div>
+          {session.current ? (
+            <span className="text-sm text-muted">This device</span>
+          ) : (
+            <button
+              type="button"
+              className="btn-secondary"
+              aria-label={`Revoke ${session.label}`}
+              disabled={revoke.isPending}
+              onClick={async () => {
+                const confirmed = await confirm({
+                  title: `Revoke ${session.label}?`,
+                  message: revokeHint,
+                  confirmLabel: 'Revoke',
+                });
+                if (confirmed) revoke.mutate(session.id, { onSuccess: () => notify(`${session.label} revoked`) });
+              }}
+            >
+              Revoke
+            </button>
+          )}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function SignedInDevices() {
+  const { data: sessions = [] } = useAuthSessions();
+  return (
+    <section className="card p-5 sm:p-6">
+      <h2 className="section-title mb-1">Signed-in devices</h2>
+      <p className="mb-2 text-sm text-muted">Browsers and installed apps that are signed in to your account.</p>
+      <SessionList
+        label="Signed-in devices"
+        sessions={sessions.filter((session) => session.kind === 'browser')}
+        // Without the second step the provider would sign the device straight back in.
+        revokeHint="It is signed out of Green Thumb right away. If the device is lost, also end its session with your sign-in provider, or it may be able to sign in again without a password."
+      />
+    </section>
+  );
+}
+
+function ApiTokens() {
+  const { data: sessions = [] } = useAuthSessions();
+  const mintApiToken = useMintApiToken();
+  const { notify } = useToast();
+  const [name, setName] = useState('');
+  const [apiToken, setApiToken] = useState('');
+
+  return (
+    <section className="card p-5 sm:p-6">
+      <h2 className="section-title mb-1">API tokens</h2>
+      <p className="mb-2 text-sm text-muted">
+        For scripts that call the API without a browser. Valid for 90 days. Send one as{' '}
+        <code>Authorization: Bearer &lt;token&gt;</code>.
+      </p>
+      <SessionList
+        label="API tokens"
+        sessions={sessions.filter((session) => session.kind === 'api')}
+        revokeHint="Anything still using this token loses access right away."
+      />
+
+      <form
+        className="mt-3"
+        onSubmit={(event) => {
+          event.preventDefault();
+          mintApiToken.mutate(
+            { name },
+            {
+              onSuccess: (res) => {
+                setApiToken(res.token);
+                setName('');
+              },
+            },
+          );
+        }}
+      >
+        <Field label="Token name">
+          {(id) => (
+            <div className="flex gap-2">
+              <input
+                id={id}
+                className="input-base max-w-xs"
+                placeholder="What will use it?"
+                required
+                pattern=".*\S.*"
+                maxLength={100}
+                value={name}
+                onChange={(event) => setName(event.target.value)}
+              />
+              <button type="submit" className="btn-secondary" disabled={mintApiToken.isPending}>
+                Generate token
+              </button>
+            </div>
+          )}
+        </Field>
+      </form>
+
+      {apiToken && (
+        <div className="mt-4 rounded-2xl bg-canvas p-4">
+          <p className="mb-2 text-sm">Copy the new token now. It won&apos;t be shown again.</p>
+          <div className="flex gap-2">
+            <input className="input-base font-mono sm:text-xs" aria-label="New API token" readOnly value={apiToken} />
+            <button
+              type="button"
+              className="btn-secondary"
+              onClick={() =>
+                // Clipboard access fails on plain http and in some embedded
+                // browsers; only claim success once it actually happened.
+                navigator.clipboard.writeText(apiToken).then(
+                  () => notify('Token copied'),
+                  () => notify('Copy failed: select the token and copy it manually', 'error'),
+                )
+              }
+            >
+              <Copy className="h-4 w-4" />
+              Copy
+            </button>
+          </div>
+        </div>
+      )}
+    </section>
+  );
+}
+
 export function ProfilePage() {
   const { data: me } = useMe();
   const updateMe = useUpdateMe();
   const testNotification = useTestNotification();
-  const mintApiToken = useMintApiToken();
   const { notify } = useToast();
-  const [apiToken, setApiToken] = useState('');
 
   // App only renders routes once the session probe (the same query) succeeded.
   if (!me) return null;
@@ -197,45 +344,8 @@ export function ProfilePage() {
         </button>
       </div>
 
-      <div className="card p-5 sm:p-6">
-        <h2 className="section-title mb-1">API token</h2>
-        <p className="mb-4 text-sm text-muted">
-          A bearer token for scripts that call the API without a browser. Valid for 90 days and shown
-          only once, so copy it now. Send it as <code>Authorization: Bearer &lt;token&gt;</code>.
-        </p>
-
-        {apiToken ? (
-          <div className="flex gap-2">
-            <input className="input-base font-mono sm:text-xs" aria-label="API token" readOnly value={apiToken} />
-            <button
-              type="button"
-              className="btn-secondary"
-              onClick={() =>
-                // Clipboard access fails on plain http and in some embedded
-                // browsers; only claim success once it actually happened.
-                navigator.clipboard.writeText(apiToken).then(
-                  () => notify('Token copied'),
-                  () => notify('Copy failed: select the token and copy it manually', 'error'),
-                )
-              }
-            >
-              <Copy className="h-4 w-4" />
-              Copy
-            </button>
-          </div>
-        ) : (
-          <button
-            type="button"
-            className="btn-secondary"
-            disabled={mintApiToken.isPending}
-            onClick={() =>
-              mintApiToken.mutate(undefined, { onSuccess: (res) => setApiToken(res.token) })
-            }
-          >
-            Generate token
-          </button>
-        )}
-      </div>
+      <SignedInDevices />
+      <ApiTokens />
     </div>
   );
 }
