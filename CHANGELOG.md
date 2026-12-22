@@ -1,5 +1,17 @@
 # Changelog
 
+## [2.0.0](https://github.com/stkr22/green-thumb/compare/v1.1.0...v2.0.0) (2026-12-22)
+
+
+### ⚠ BREAKING CHANGES
+
+* **auth:** API tokens issued before this must be re-issued and everyone signs in once more. Minting a token needs a name and a browser session.
+
+### Features
+
+* **auth:** keep active browsers signed in for 30 days, configurable in the chart ([610061b](https://github.com/stkr22/green-thumb/commit/610061b40926f3f0f8e84ea1130e9d564baacf1a))
+* **auth:** make single sessions and API tokens revocable ([56bad8c](https://github.com/stkr22/green-thumb/commit/56bad8c0fc64537376ecd9dd46558544855c20f7))
+
 ## [1.1.0](https://github.com/stkr22/green-thumb/compare/v1.0.1...v1.1.0) (2026-12-15)
 
 
