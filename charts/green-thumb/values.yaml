@@ -25,6 +25,11 @@ backend:
   # Created out-of-band (sealed-secrets/SOPS); see the chart README.
   existingSecret: green-thumb-backend
 
+  # How long a browser stays signed in without being used, in seconds (60 to
+  # 15552000 = 180 days). Use extends it, up to 180 days after login. Empty keeps
+  # the app default of 2592000 (30 days).
+  sessionMaxAgeSeconds: ""
+
   # Run `alembic upgrade head` in an init container before the app starts.
   migrations:
     enabled: true

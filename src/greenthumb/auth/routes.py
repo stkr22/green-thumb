@@ -14,7 +14,7 @@ from sqlmodel import select
 from sqlmodel.ext.asyncio.session import AsyncSession
 
 from greenthumb.auth import store
-from greenthumb.auth.dependencies import BrowserSession, CurrentUser, SessionDep
+from greenthumb.auth.dependencies import BrowserSession, CurrentAuth, CurrentUser, SessionDep
 from greenthumb.auth.oidc import OIDCError, generate_pkce_pair, get_oidc_client
 from greenthumb.auth.session import (
     FLOW_COOKIE_NAME,
@@ -24,7 +24,7 @@ from greenthumb.auth.session import (
     verify_flow_token,
 )
 from greenthumb.config import get_settings
-from greenthumb.models import User
+from greenthumb.models import AuthKind, User
 from greenthumb.schemas import ApiTokenCreate, ApiTokenRead, AuthSessionRead, UserRead, UserUpdate
 
 logger = logging.getLogger(__name__)
@@ -173,8 +173,18 @@ async def logout(request: Request, session: SessionDep) -> RedirectResponse:
 
 
 @router.get("/me", response_model=UserRead)
-async def read_me(current_user: CurrentUser) -> User:
-    """Return the current user's profile and notification preferences."""
+async def read_me(
+    request: Request, response: Response, current_user: CurrentUser, current: CurrentAuth, session: SessionDep
+) -> User:
+    """Return the current user's profile and notification preferences, and keep a browser in use signed in.
+
+    The web app calls this on every load. Renewing in the auth dependency instead
+    would lose the new cookie on routes that return their own Response (photos).
+    """
+    if current.kind == AuthKind.BROWSER:
+        max_age_seconds = await store.renew(session, current)
+        if max_age_seconds is not None:
+            _set_session_cookie(response, request.cookies[SESSION_COOKIE_NAME], max_age_seconds)
     return current_user
 
 

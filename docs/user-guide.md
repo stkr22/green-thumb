@@ -18,6 +18,9 @@ To sign out, use **Sign out** on the **Profile** page (or the sign-out icon
 under your name at the bottom of the sidebar on a larger screen). This ends
 your session on that device and returns you to the login page.
 
+You stay signed in as long as you open the app at least once every 30 days (your
+administrator can change this), and sign in again after 180 days at the latest.
+
 **Signed-in devices** on the **Profile** page lists every browser and installed
 app signed in to your account. Choose **Revoke** to sign one out without affecting
 the others. If a device is lost, also end its session with your sign-in provider;

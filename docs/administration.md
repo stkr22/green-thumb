@@ -21,7 +21,7 @@ points at a different file; set it empty to read none (the e2e backend does).
 | `OIDC_REDIRECT_URI` | yes¹ | — | Must match the app registration, e.g. `https://plants.example.com/auth/callback` |
 | `SESSION_SECRET_KEY` | **yes** | — | Random secret (at least 32 characters) used to sign session cookies and API tokens (HS256); the app refuses to start without it. Generate with `openssl rand -hex 32` |
 | `SESSION_COOKIE_SECURE` | no | `true` | Set `false` only for plain-HTTP local dev |
-| `SESSION_MAX_AGE_SECONDS` | no | `604800` (7 days) | Session cookie lifetime |
+| `SESSION_MAX_AGE_SECONDS` | no | `2592000` (30 days) | How long a browser stays signed in without being used (60 seconds to 180 days). Use extends it, up to 180 days after login. Helm: `backend.sessionMaxAgeSeconds` |
 | `FRONTEND_URL` | yes | `http://localhost:5173` | Where login/logout redirect back to |
 | `NTFY_URL` | no | — | ntfy server URL; notifications are skipped if unset |
 | `NTFY_TOPIC` | no | `greenthumb` | Default notification topic |
@@ -221,6 +221,12 @@ Credentials issued before the upgrade have no record and stop working:
 - **Session cookies are no longer accepted as `Authorization: Bearer`** tokens;
   use an API token.
 
+Browsers now stay signed in for 30 days since last use (previously 7 days since
+login), up to 180 days after login. Change it with the chart value
+`backend.sessionMaxAgeSeconds`; a `SESSION_MAX_AGE_SECONDS` already in the backend
+Secret keeps applying while that value is empty. The app refuses to start when it
+is above 180 days.
+
 ## Monitoring & health
 
 | Endpoint | Meaning |
@@ -242,7 +248,7 @@ notifications sent).
   data.** Control access by controlling who is allowed into the Zitadel
   application (e.g. via Zitadel project authorizations/roles).
 - **Removing a user** — revoke their access in Zitadel, which is only consulted at
-  login, then end the sessions and API tokens they already have:
+  login (a browser in use can stay signed in for up to 180 days), then end the sessions and API tokens they already have:
   ```bash
   sqlite3 /data/greenthumb.db "DELETE FROM auth_sessions WHERE user_id = (SELECT id FROM users WHERE email = 'user@example.com');"
   ```

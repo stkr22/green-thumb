@@ -75,6 +75,12 @@ The backend implements the full OIDC authorization-code flow with PKCE itself
 decides whether it is valid and when it expires, so deleting the row revokes
 that one credential. Rotating the key still invalidates all of them.
 
+A browser session lasts `SESSION_MAX_AGE_SECONDS` since last use. `GET /auth/me`,
+which the SPA calls on load, extends it at most once a day and re-sends the
+cookie. The extension stops 180 days after login, because Zitadel is only
+consulted at login and an account removed there must not stay signed in forever.
+API tokens have a fixed 90-day life.
+
 Browser sessions are accepted only from the cookie and API tokens only from
 `Authorization: Bearer`. API tokens get `403` on the endpoints that list, revoke
 or mint credentials, so a leaked token can't create its own replacement.

@@ -14,6 +14,10 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from greenthumb.services.seasons import Hemisphere
 
+# Zitadel is only consulted at login, so this bounds how long an account removed
+# there can keep using a session that renews itself.
+SESSION_ABSOLUTE_MAX_AGE_SECONDS = 60 * 60 * 24 * 180
+
 
 class Settings(BaseSettings):
     """Runtime configuration for the Green Thumb backend."""
@@ -36,8 +40,9 @@ class Settings(BaseSettings):
     # session cookie and API token (RFC 7518 wants a key no shorter than the
     # hash). Failing at startup beats a 500 on the first login.
     SESSION_SECRET_KEY: SecretStr = Field(min_length=32)
-    # Lifetime of the signed session cookie; users re-authenticate via Zitadel afterwards.
-    SESSION_MAX_AGE_SECONDS: int = 60 * 60 * 24 * 7
+    # How long a browser stays signed in without being used. Use extends it, up to
+    # SESSION_ABSOLUTE_MAX_AGE_SECONDS after login.
+    SESSION_MAX_AGE_SECONDS: int = Field(default=60 * 60 * 24 * 30, ge=60, le=SESSION_ABSOLUTE_MAX_AGE_SECONDS)
     # Disable only for plain-http local development; cookies must be Secure behind TLS.
     SESSION_COOKIE_SECURE: bool = True
 

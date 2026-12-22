@@ -97,7 +97,10 @@ export interface paths {
         };
         /**
          * Read Me
-         * @description Return the current user's profile and notification preferences.
+         * @description Return the current user's profile and notification preferences, and keep a browser in use signed in.
+         *
+         *     The web app calls this on every load. Renewing in the auth dependency instead
+         *     would lose the new cookie on routes that return their own Response (photos).
          */
         get: operations["read_me_auth_me_get"];
         put?: never;

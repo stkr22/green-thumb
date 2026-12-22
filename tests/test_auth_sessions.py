@@ -165,3 +165,56 @@ async def test_signing_in_again_replaces_this_browsers_session(
 )
 def test_describe_device(user_agent: str, expected: str):
     assert describe_device(user_agent) == expected
+
+
+async def _backdate(session: AsyncSession, token: str, *, created: timedelta, expires_in: timedelta) -> AuthSession:
+    row = await session.get_one(AuthSession, verify_token(token, AuthKind.BROWSER))
+    row.created_at = utcnow() - created
+    row.expires_at = utcnow() + expires_in
+    session.add(row)
+    await session.commit()
+    return row
+
+
+async def test_use_extends_the_session_and_its_cookie(client: httpx.AsyncClient, session: AsyncSession):
+    row = await _backdate(
+        session, client.cookies[SESSION_COOKIE_NAME], created=timedelta(days=20), expires_in=timedelta(days=10)
+    )
+    response = await client.get("/auth/me")
+    assert row.expires_at > utcnow() + timedelta(days=29)
+    max_age = int(response.headers["set-cookie"].split("Max-Age=")[1].split(";")[0])
+    assert max_age == pytest.approx(timedelta(days=30).total_seconds(), abs=5)
+    # Just renewed, so the next load leaves it alone.
+    assert "set-cookie" not in (await client.get("/auth/me")).headers
+
+
+async def test_extension_stops_180_days_after_login(client: httpx.AsyncClient, session: AsyncSession):
+    row = await _backdate(
+        session, client.cookies[SESSION_COOKIE_NAME], created=timedelta(days=175), expires_in=timedelta(days=2)
+    )
+    await client.get("/auth/me")
+    assert row.expires_at == row.created_at + timedelta(days=180)
+
+
+async def test_short_lifetimes_are_extended_too(
+    client: httpx.AsyncClient, session: AsyncSession, monkeypatch: pytest.MonkeyPatch
+):
+    monkeypatch.setattr(get_settings(), "SESSION_MAX_AGE_SECONDS", 3600)
+    row = await _backdate(
+        session, client.cookies[SESSION_COOKIE_NAME], created=timedelta(hours=5), expires_in=timedelta(minutes=30)
+    )
+    await client.get("/auth/me")
+    assert row.expires_at > utcnow() + timedelta(minutes=59)
+
+
+async def test_api_tokens_are_not_extended(client: httpx.AsyncClient, session: AsyncSession, user: User):
+    token = await issue_api_token(session, user.id, "script")
+    row = await session.get_one(AuthSession, verify_token(token, AuthKind.API))
+    row.expires_at = expires_at = utcnow() + timedelta(days=1)
+    session.add(row)
+    await session.commit()
+    client.cookies.clear()
+    response = await client.get("/auth/me", headers={"Authorization": f"Bearer {token}"})
+    assert response.status_code == 200
+    assert "set-cookie" not in response.headers
+    assert row.expires_at == expires_at

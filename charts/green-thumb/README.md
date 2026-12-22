@@ -49,6 +49,7 @@ validation runs in the migration init container).
 | `backend.image.repository` | `ghcr.io/stkr22/green-thumb` | Backend image. Tag defaults to chart `appVersion`. |
 | `backend.databaseUrl` | `sqlite+aiosqlite:////data/greenthumb.db` | SQLAlchemy URL (absolute path on the PVC). |
 | `backend.existingSecret` | `green-thumb-backend` | Secret consumed via `envFrom`. |
+| `backend.sessionMaxAgeSeconds` | `""` | Seconds a browser stays signed in without being used (max. 180 days); use extends it. Empty = app default, 30 days. Overrides `SESSION_MAX_AGE_SECONDS` in the Secret. |
 | `backend.migrations.enabled` | `true` | Run `alembic upgrade head` in an init container. |
 | `persistence.enabled` | `true` | Create the SQLite PVC. |
 | `persistence.existingClaim` | `""` | Use a pre-existing PVC instead of creating one. |

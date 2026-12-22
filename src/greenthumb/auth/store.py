@@ -12,7 +12,7 @@ from sqlmodel import col, delete, select, update
 from sqlmodel.ext.asyncio.session import AsyncSession
 
 from greenthumb.auth.session import create_token, verify_token
-from greenthumb.config import get_settings
+from greenthumb.config import SESSION_ABSOLUTE_MAX_AGE_SECONDS, get_settings
 from greenthumb.models import AuthKind, AuthSession
 from greenthumb.models.base import utcnow
 
@@ -90,6 +90,20 @@ async def authenticate(session: AsyncSession, token: str, kind: AuthKind) -> Aut
         await session.exec(update(AuthSession).where(col(AuthSession.id) == row.id).values(last_used_at=now))
         await session.commit()
     return row
+
+
+async def renew(session: AsyncSession, row: AuthSession) -> int | None:
+    """Extend a browser session in use; return the cookie's new max-age, or None when not due."""
+    max_age = timedelta(seconds=get_settings().SESSION_MAX_AGE_SECONDS)
+    now = utcnow()
+    expires_at = min(now + max_age, row.created_at + timedelta(seconds=SESSION_ABSOLUTE_MAX_AGE_SECONDS))
+    # Once a day is plenty; the fraction keeps lifetimes of a few days or less renewing too.
+    if expires_at - row.expires_at < min(timedelta(days=1), max_age / 10):
+        return None
+    # Plain UPDATE for the same reason as in authenticate().
+    await session.exec(update(AuthSession).where(col(AuthSession.id) == row.id).values(expires_at=expires_at))
+    await session.commit()
+    return int((expires_at - now).total_seconds())
 
 
 async def list_sessions(session: AsyncSession, user_id: uuid.UUID) -> Sequence[AuthSession]:
