@@ -58,7 +58,7 @@ Set `DEV_BACKEND_URL` if your backend isn't on `http://localhost:8000`.
 
 greenthumb ships as a **Helm chart** in `charts/green-thumb/`, published as an OCI
 artifact to `ghcr.io/stkr22/charts/green-thumb` on every release (by
-`.github/workflows/helm-release.yml`). The backend is a **single stateful
+`.github/workflows/container-build-push.yml`). The backend is a **single stateful
 instance**: the SQLite database lives on a `ReadWriteOnce` PersistentVolumeClaim
 and the Deployment uses the `Recreate` strategy (the in-process reminder loop
 must not run in parallel — see

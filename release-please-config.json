@@ -8,6 +8,10 @@
           "type": "toml",
           "path": "uv.lock",
           "jsonpath": "$.package[?(@.name.value=='greenthumb')].version"
+        },
+        {
+          "type": "generic",
+          "path": "charts/green-thumb/Chart.yaml"
         }
       ]
     }

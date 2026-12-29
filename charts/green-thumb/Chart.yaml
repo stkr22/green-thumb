@@ -12,8 +12,5 @@ keywords:
   - plants
   - self-hosted
   - gardening
-# version: chart version, bumped on every chart change.
-# appVersion: the green-thumb release this chart deploys (mirrors pyproject version).
-# CI overrides both at package time from the release tag.
-version: 0.1.0
-appVersion: "0.1.0"
+version: 2.0.0 # x-release-please-version
+appVersion: "2.0.0" # x-release-please-version
