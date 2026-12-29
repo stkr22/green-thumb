@@ -9,7 +9,7 @@ Kubernetes. For configuration values and external services
 | Tool | Used for |
 | --- | --- |
 | [uv](https://docs.astral.sh/uv/) | Python dependency management & running the backend |
-| Python 3.14 | Backend runtime (uv can install it) |
+| Python 3.15 | Backend runtime (uv can install it) |
 | Node.js 22.22+ and npm | Frontend build & dev server (React Router 8's minimum) |
 | Docker / Podman | Building the container image (optional for local dev) |
 | A Zitadel instance | OIDC login (see [administration.md](administration.md#zitadel-oidc-setup)) |

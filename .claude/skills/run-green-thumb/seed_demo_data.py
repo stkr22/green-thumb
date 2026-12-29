@@ -26,7 +26,7 @@ _opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(_jar))
 def call(method: str, path: str, body: dict | None = None) -> Any:
     """Make one authenticated API call, returning the decoded body (None for 204)."""
     data = json.dumps(body).encode() if body is not None else None
-    request = urllib.request.Request(
+    request = urllib.request.Request(  # noqa: S310 - fixed localhost URL
         BASE + path,
         data=data,
         method=method,

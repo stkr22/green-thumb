@@ -5,7 +5,7 @@
 [![uv](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/uv/main/assets/badge/v0.json)](https://github.com/astral-sh/uv)
 [![Ruff](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/charliermarsh/ruff/main/assets/badge/v0.json)](https://github.com/charliermarsh/ruff)
 [![Checked with ty](https://img.shields.io/badge/types-ty-261230.svg)](https://github.com/astral-sh/ty)
-[![pre-commit](https://img.shields.io/badge/pre--commit-enabled-brightgreen?logo=pre-commit&logoColor=white)](https://github.com/pre-commit/pre-commit)
+[![prek](https://img.shields.io/badge/prek-enabled-brightgreen?logo=pre-commit&logoColor=white)](https://github.com/j178/prek)
 
 A self-hosted plant care tracker for your homelab: log watering, fertilising
 and repotting, get push reminders (via [ntfy](https://ntfy.sh)) when care is
@@ -40,7 +40,7 @@ with SSO login through [Zitadel](https://zitadel.com).
 
 ## Tech stack
 
-- **Backend:** FastAPI + SQLModel (async, aiosqlite), Alembic migrations, Python 3.14 — `src/greenthumb/`
+- **Backend:** FastAPI + SQLModel (async, aiosqlite), Alembic migrations, Python 3.15 — `src/greenthumb/`
 - **Frontend:** React 19 + TypeScript + Vite + Tailwind CSS 4 + TanStack Query 5 — `frontend/`
 - **Database:** SQLite (single file)
 - **Deployment:** Helm chart (`charts/green-thumb/`, published as an OCI artifact) synced by ArgoCD; locally, uv + the Vite dev server
