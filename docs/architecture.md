@@ -8,7 +8,7 @@ tasks see [development.md](development.md); for operating it see
 
 | Component | Technology | Path |
 | --- | --- | --- |
-| Backend API | FastAPI + SQLModel (async, aiosqlite), Python 3.14 | `src/greenthumb/` |
+| Backend API | FastAPI + SQLModel (async, aiosqlite), Python 3.15 | `src/greenthumb/` |
 | Migrations | Alembic | `alembic/` |
 | Frontend | React 19 (React Compiler) + TypeScript + Vite + Tailwind CSS 4 + TanStack Query 5 + React Router 8 (data router, lazy routes) + React Hook Form + zod/mini | `frontend/` |
 | Database | SQLite (single file) | PVC in production |

@@ -6,7 +6,7 @@
         // uv minor makes `uv sync` refuse to run, which silently broke
         // postCreateCommand before. Bump both together.
         "ghcr.io/stkr22/devcontainer-features/uv:1.2.1": {
-            "version": "0.13.7"
+            "version": "0.14.0"
         },
 		"ghcr.io/devcontainer-community/devcontainer-features/starship.rs:1": {},
 		"ghcr.io/devcontainers/features/node:2.1.0": {
@@ -55,5 +55,5 @@
     },
 	// Frontend deps and the Playwright browser are installed here too, so the
 	// build and e2e commands from AGENTS.md work in a fresh container.
-	"postCreateCommand": "uv sync --group dev && uv tool run pre-commit install --install-hooks && cd frontend && npm ci && npx playwright install --with-deps chromium"
+	"postCreateCommand": "uv sync --group dev && uv tool run prek install && cd frontend && npm ci && npx playwright install --with-deps chromium"
 }
